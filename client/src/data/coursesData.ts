@@ -153,7 +153,52 @@ export interface Course {
   enrolledStudents: string[];
   type: 'video' | 'online' | 'offline';
   badge?: string;
+  techStack?: string[];
+  projectsCount?: number;
   createdAt: string;
+}
+
+export function getCourseTechStack(course: Course): string[] {
+  if (course.techStack && course.techStack.length > 0) return course.techStack;
+  const title = (course.title || course.courseTitle || '').toLowerCase();
+  const cat = (course.category || '').toLowerCase();
+  if (title.includes('agent') || title.includes('rag') || cat.includes('artificial') || cat.includes('ai')) {
+    return ['LangGraph', 'Python', 'FastAPI', 'Vector DB'];
+  }
+  if (title.includes('next.js') || title.includes('react') && !title.includes('native')) {
+    return ['Next.js 15', 'React 19', 'TypeScript', 'Tailwind'];
+  }
+  if (title.includes('distributed') || title.includes('raft')) {
+    return ['Go', 'Raft Consensus', 'gRPC', 'Docker'];
+  }
+  if (title.includes('kubernetes') || cat.includes('devops') || cat.includes('cloud')) {
+    return ['Kubernetes', 'Docker', 'Terraform', 'Helm'];
+  }
+  if (title.includes('postgresql') || title.includes('database')) {
+    return ['PostgreSQL', 'WAL Internals', 'Prisma', 'B-Tree'];
+  }
+  if (title.includes('rust')) {
+    return ['Rust', 'Tokio', 'Async I/O', 'WebAssembly'];
+  }
+  if (title.includes('security') || title.includes('hacking')) {
+    return ['OWASP', 'Wireshark', 'Burp Suite', 'Linux'];
+  }
+  if (title.includes('mobile') || title.includes('react native')) {
+    return ['React Native', 'Expo', 'TypeScript', 'iOS/Android'];
+  }
+  if (title.includes('typescript')) {
+    return ['TypeScript 5', 'AST', 'Zod', 'Typebox'];
+  }
+  if (title.includes('data science') || title.includes('machine learning')) {
+    return ['Python', 'PyTorch', 'Pandas', 'Scikit-Learn'];
+  }
+  return ['TypeScript', 'Node.js', 'PostgreSQL', 'Docker'];
+}
+
+export function getCourseProjectsCount(course: Course): number {
+  if (course.projectsCount) return course.projectsCount;
+  const mods = course.curriculum?.length || 3;
+  return mods >= 4 ? 4 : 3;
 }
 
 // 12 Production Tech Courses

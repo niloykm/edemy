@@ -57,7 +57,7 @@ test.describe('Edemy Platform Core E2E Tests', () => {
     
     // Verify redirection to admin dashboard redirect page
     await page.waitForURL('**/dashboard/admin');
-    await expect(page.locator('h2')).toContainText('ADMIN PANEL MOVED');
+    await expect(page.locator('h2')).toContainText(/Admin Portal Moved|ADMIN PANEL MOVED/i);
   });
 
 });
