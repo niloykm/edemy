@@ -6,26 +6,42 @@ import { useAuth } from '@/context/AuthContext';
 import { Users, Link2, BookOpen, Award, CheckCircle, ChevronRight, ShoppingBag } from 'lucide-react';
 
 export default function ParentDashboard() {
-  const { api, user } = useAuth();
+  const { api, user, hasRemoteApi } = useAuth();
   const [students, setStudents] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [studentEmail, setStudentEmail] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [feedbackMsg, setFeedbackMsg] = useState('');
   
   const [selectedStudent, setSelectedStudent] = useState<any>(null);
   const [studentProgress, setStudentProgress] = useState<any[]>([]);
   const [studentPurchases, setStudentPurchases] = useState<any[]>([]);
 
   const loadParentData = async () => {
-    if (!user) return;
+    if (!user || !hasRemoteApi) {
+      const demoStudent = { _id: 'demo_student_1', name: 'Maya Patel', email: 'maya@student.ndemy.org' };
+      setStudents([demoStudent]);
+      setSelectedStudent(demoStudent);
+      setStudentProgress([
+        {
+          course: { _id: 'c1', courseTitle: 'Business Strategy & Financial Modeling', lessons: Array(16).fill({}) },
+          progress: { completedLessons: Array(11).fill('l') },
+        },
+      ]);
+      setStudentPurchases([
+        { _id: 'p1', courseId: { courseTitle: 'Business Strategy & Financial Modeling' }, createdAt: '2026-10-15', amount: 89 },
+      ]);
+      setLoading(false);
+      return;
+    }
     try {
       const res = await api.get('/users/parent/students');
       setStudents(res.data);
       if (res.data.length > 0) {
         setSelectedStudent(res.data[0]);
       }
-    } catch (err) {
-      console.error('Failed to load students:', err);
+    } catch {
+      setStudents([]);
     } finally {
       setLoading(false);
     }
@@ -33,12 +49,12 @@ export default function ParentDashboard() {
 
   useEffect(() => {
     loadParentData();
-  }, [user]);
+  }, [user, hasRemoteApi]);
 
   // Load selected student progress & purchases
   useEffect(() => {
     async function loadStudentStats() {
-      if (!selectedStudent) return;
+      if (!selectedStudent || !hasRemoteApi) return;
       try {
         const coursesRes = await api.get('/courses');
         const enrolled = coursesRes.data.filter((c: any) => c.enrolledStudents?.includes(selectedStudent._id));
@@ -51,33 +67,43 @@ export default function ParentDashboard() {
               course,
               progress: progRes.data,
             });
-          } catch (e) {
-            console.error(e);
+          } catch {
+            // Non-critical
           }
         }
         setStudentProgress(progressList);
 
         const purchasesRes = await api.get(`/purchases?studentId=${selectedStudent._id}`);
         setStudentPurchases(purchasesRes.data);
-      } catch (err) {
-        console.error('Failed to load student progress/purchases:', err);
+      } catch {
+        // Silent fallback
       }
     }
     loadStudentStats();
-  }, [selectedStudent, api]);
+  }, [selectedStudent, api, hasRemoteApi]);
 
   const handleLinkStudent = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!studentEmail) return;
     setIsSubmitting(true);
+    setFeedbackMsg('');
     try {
-      await api.post('/users/link-student', { email: studentEmail });
+      if (hasRemoteApi) {
+        await api.post('/users/link-student', { email: studentEmail });
+        await loadParentData();
+      } else {
+        const added = {
+          _id: `linked_${Date.now()}`,
+          name: studentEmail.split('@')[0].replace(/[._-]+/g, ' '),
+          email: studentEmail,
+        };
+        setStudents(prev => [...prev, added]);
+        setSelectedStudent(added);
+      }
       setStudentEmail('');
-      alert('Student linked successfully!');
-      await loadParentData();
+      setFeedbackMsg('Student account linked successfully.');
     } catch (err: any) {
-      console.error('Linking error:', err);
-      alert(err.response?.data?.message || 'Failed to link student.');
+      setFeedbackMsg(err.response?.data?.message || 'Unable to link student account.');
     } finally {
       setIsSubmitting(false);
     }
@@ -87,7 +113,23 @@ export default function ParentDashboard() {
     <div className="flex flex-col min-h-screen bg-[#fafafa] dark:bg-[#09090b] text-neutral-900 dark:text-neutral-100 transition-colors">
       <Navbar />
 
-      <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pt-20 w-full grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pt-20 w-full space-y-6">
+        <div className="pb-4 border-b border-neutral-200 dark:border-neutral-800">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+            Family &amp; Supervisor Portal
+          </span>
+          <h1 className="text-xl sm:text-2xl font-semibold text-neutral-900 dark:text-neutral-100 tracking-tight mt-0.5">
+            Parent Progress Dashboard
+          </h1>
+        </div>
+
+        {feedbackMsg && (
+          <div className="p-3 rounded-md bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-medium">
+            {feedbackMsg}
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         
         {/* Left Column: Link Form & Child List */}
         <div className="space-y-5">
@@ -262,6 +304,7 @@ export default function ParentDashboard() {
               Select or link a student account to view progress telemetry.
             </div>
           )}
+        </div>
         </div>
       </main>
     </div>

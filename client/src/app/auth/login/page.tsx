@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Navbar from '@/components/Navbar';
 import { useAuth } from '@/context/AuthContext';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { GraduationCap, User, Users, Shield, ArrowRight, Mail, Lock } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { GraduationCap, User, Users, Shield, ArrowRight, X } from 'lucide-react';
 
 const GoogleIcon = (props: React.SVGProps<SVGSVGElement>) => (
   <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" {...props}>
@@ -41,6 +42,15 @@ export default function LoginPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [showGoogleModal, setShowGoogleModal] = useState(false);
+
+  useEffect(() => {
+    if (!showGoogleModal) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowGoogleModal(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showGoogleModal]);
 
   const handleManualSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -119,34 +129,54 @@ export default function LoginPage() {
           
           {/* Header & Tabs */}
           <div>
-            <div className="flex border-b border-neutral-200 dark:border-neutral-800 mb-5 text-xs">
+            <div role="tablist" className="flex border-b border-neutral-200 dark:border-neutral-800 mb-5 text-xs">
               <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'signin'}
                 onClick={() => { setActiveTab('signin'); setErrorMsg(''); }}
-                className={`flex-1 pb-2.5 font-semibold uppercase tracking-wider border-b-2 -mb-px transition-colors cursor-pointer ${
+                className={`relative flex-1 pb-2.5 font-semibold uppercase tracking-wider transition-colors cursor-pointer ${
                   activeTab === 'signin'
-                    ? 'border-neutral-900 text-neutral-900 dark:border-white dark:text-white'
-                    : 'border-transparent text-neutral-400 hover:text-neutral-600'
+                    ? 'text-neutral-900 dark:text-white'
+                    : 'text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-300'
                 }`}
               >
-                Sign In
+                <span>Sign In</span>
+                {activeTab === 'signin' && (
+                  <motion.span
+                    layoutId="auth-tab-underline"
+                    transition={{ type: 'spring', stiffness: 400, damping: 32 }}
+                    className="absolute bottom-0 left-0 right-0 h-0.5 bg-neutral-900 dark:bg-emerald-400"
+                  />
+                )}
               </button>
               <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'signup'}
                 onClick={() => { setActiveTab('signup'); setErrorMsg(''); }}
-                className={`flex-1 pb-2.5 font-semibold uppercase tracking-wider border-b-2 -mb-px transition-colors cursor-pointer ${
+                className={`relative flex-1 pb-2.5 font-semibold uppercase tracking-wider transition-colors cursor-pointer ${
                   activeTab === 'signup'
-                    ? 'border-neutral-900 text-neutral-900 dark:border-white dark:text-white'
-                    : 'border-transparent text-neutral-400 hover:text-neutral-600'
+                    ? 'text-neutral-900 dark:text-white'
+                    : 'text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-300'
                 }`}
               >
-                Sign Up
+                <span>Sign Up</span>
+                {activeTab === 'signup' && (
+                  <motion.span
+                    layoutId="auth-tab-underline"
+                    transition={{ type: 'spring', stiffness: 400, damping: 32 }}
+                    className="absolute bottom-0 left-0 right-0 h-0.5 bg-neutral-900 dark:bg-emerald-400"
+                  />
+                )}
               </button>
             </div>
 
-            <h2 className="text-lg font-semibold text-neutral-900 dark:text-neutral-100 tracking-tight">
-              {activeTab === 'signin' ? 'Sign in to your workstation' : 'Create an account'}
-            </h2>
+            <h1 className="text-lg font-semibold text-neutral-900 dark:text-neutral-100 tracking-tight">
+              {activeTab === 'signin' ? 'Sign in to your Ndemy account' : 'Create a free Ndemy account'}
+            </h1>
             <p className="text-xs text-neutral-500 mt-1">
-              Access engineering curriculums, live sessions, and progress telemetry.
+              Access self-paced courses, live sessions, study guides, and verified certificates.
             </p>
           </div>
 
@@ -297,44 +327,66 @@ export default function LoginPage() {
         </div>
 
         {/* Google SSO Dialog */}
-        {showGoogleModal && (
-          <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-            <div className="w-full max-w-sm bg-white dark:bg-[#121215] border border-neutral-200 dark:border-neutral-800 rounded-lg p-5 space-y-3 text-xs">
-              <div className="flex items-center justify-between pb-2 border-b border-neutral-200 dark:border-neutral-800">
-                <span className="font-semibold text-neutral-900 dark:text-neutral-100 flex items-center gap-1.5">
-                  <GoogleIcon className="w-3.5 h-3.5" />
-                  <span>Choose Google Account</span>
-                </span>
-                <button
-                  onClick={() => setShowGoogleModal(false)}
-                  className="text-neutral-400 hover:text-neutral-600"
-                >
-                  ✕
-                </button>
-              </div>
-
-              <div className="space-y-1">
-                {[
-                  { email: 'alex.staff@google.com', name: 'Alex Turing', role: 'student' as const },
-                  { email: 'sarah.instructor@mit.edu', name: 'Prof. Sarah Vance', role: 'teacher' as const },
-                  { email: 'robert.parent@gmail.com', name: 'Robert Parent', role: 'parent' as const },
-                ].map(item => (
+        <AnimatePresence>
+          {showGoogleModal && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.16 }}
+                onClick={() => setShowGoogleModal(false)}
+                className="fixed inset-0 bg-black/60"
+              />
+              <motion.div
+                role="dialog"
+                aria-modal="true"
+                aria-label="Choose Google Account"
+                initial={{ opacity: 0, scale: 0.96, y: 8 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.96, y: 6 }}
+                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                className="relative z-10 w-full max-w-sm bg-white dark:bg-[#121215] border border-neutral-200 dark:border-neutral-800 rounded-lg p-5 space-y-3 text-xs shadow-xl"
+              >
+                <div className="flex items-center justify-between pb-2 border-b border-neutral-200 dark:border-neutral-800">
+                  <span className="font-semibold text-neutral-900 dark:text-neutral-100 flex items-center gap-1.5">
+                    <GoogleIcon className="w-3.5 h-3.5" />
+                    <span>Choose Google Account</span>
+                  </span>
                   <button
-                    key={item.email}
-                    onClick={() => handleGoogleSelect(item.email, item.name, item.role)}
-                    className="w-full text-left p-2.5 rounded border border-neutral-200 dark:border-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-900 transition-colors flex items-center justify-between cursor-pointer"
+                    type="button"
+                    onClick={() => setShowGoogleModal(false)}
+                    aria-label="Close Google account dialog"
+                    className="p-1 rounded text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer"
                   >
-                    <div>
-                      <p className="font-semibold text-neutral-900 dark:text-neutral-100">{item.name}</p>
-                      <p className="text-[11px] text-neutral-500">{item.email}</p>
-                    </div>
-                    <span className="text-[10px] uppercase font-mono text-neutral-400">{item.role}</span>
+                    <X className="w-3.5 h-3.5" />
                   </button>
-                ))}
-              </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  {[
+                    { email: 'maya.patel@gmail.com', name: 'Maya Patel', role: 'student' as const },
+                    { email: 'claire.bennett@ndemy.edu', name: 'Prof. Claire Bennett', role: 'teacher' as const },
+                    { email: 'david.okafor@gmail.com', name: 'David Okafor', role: 'parent' as const },
+                  ].map(item => (
+                    <button
+                      key={item.email}
+                      type="button"
+                      onClick={() => handleGoogleSelect(item.email, item.name, item.role)}
+                      className="w-full text-left p-2.5 rounded border border-neutral-200 dark:border-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-900 transition-colors flex items-center justify-between cursor-pointer"
+                    >
+                      <div>
+                        <p className="font-semibold text-neutral-900 dark:text-neutral-100">{item.name}</p>
+                        <p className="text-[11px] text-neutral-500">{item.email}</p>
+                      </div>
+                      <span className="text-[10px] uppercase font-mono text-neutral-500">{item.role}</span>
+                    </button>
+                  ))}
+                </div>
+              </motion.div>
             </div>
-          </div>
-        )}
+          )}
+        </AnimatePresence>
       </main>
     </div>
   );

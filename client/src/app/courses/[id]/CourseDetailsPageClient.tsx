@@ -3,7 +3,9 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import { motion, AnimatePresence } from 'framer-motion';
 import Navbar from '@/components/Navbar';
+import ScrollProgressBar from '@/components/ScrollProgressBar';
 import { useAuth } from '@/context/AuthContext';
 import {
   Course,
@@ -45,7 +47,7 @@ export default function CourseDetailsPageClient({
   initialCourse: Course | null;
   courseIdOrSlug: string;
 }) {
-  const { api, user, refreshProfile } = useAuth();
+  const { api, user, hasRemoteApi, refreshProfile, toggleLocalWishlist, enrollLocalCourse } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
   const videoPlayerRef = useRef<HTMLVideoElement | null>(null);
@@ -59,6 +61,7 @@ export default function CourseDetailsPageClient({
   const [isPurchasing, setIsPurchasing] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [downloadToast, setDownloadToast] = useState<{ filename: string; success: boolean } | null>(null);
+  const [statusToast, setStatusToast] = useState<string | null>(null);
   const [downloadingFile, setDownloadingFile] = useState<string | null>(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(true);
 
@@ -118,29 +121,38 @@ export default function CourseDetailsPageClient({
   const isWishlisted = Boolean(user?.wishlist?.includes(courseId));
 
   const loadProgress = useCallback(async () => {
-    if (isEnrolled && user && api) {
+    if (isEnrolled && user && api && hasRemoteApi) {
       try {
         const pRes = await api.get(`/courses/${courseId}/progress`);
         setProgress(pRes.data);
-      } catch (err) {
+      } catch {
         // Silent fallback for demo
       }
     }
-  }, [isEnrolled, user, api, courseId]);
+  }, [isEnrolled, user, api, hasRemoteApi, courseId]);
 
   useEffect(() => {
     loadProgress();
   }, [loadProgress]);
 
+  useEffect(() => {
+    if (!isImageModalOpen) return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsImageModalOpen(false);
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [isImageModalOpen]);
+
   // Handle Stripe callback params if present
   useEffect(() => {
     if (searchParams?.get('success') === 'true') {
       refreshProfile?.().then(() => {
-        alert('Payment successful! You are now enrolled.');
+        setStatusToast('Payment successful! You are now enrolled in this course.');
         router.replace(`/courses/${course.slug || courseId}`);
       });
     } else if (searchParams?.get('canceled') === 'true') {
-      alert('Payment was canceled.');
+      setStatusToast('Checkout was canceled. You can resume enrollment anytime.');
       router.replace(`/courses/${course.slug || courseId}`);
     }
   }, [searchParams, refreshProfile, router, course.slug, courseId]);
@@ -219,19 +231,23 @@ export default function CourseDetailsPageClient({
     }
     setIsPurchasing(true);
     try {
-      const res = await api.post('/purchases', {
-        courseId,
-        amount: Number(course.price ?? course.coursePrice ?? 99),
-      });
-      if (res.data && res.data.url) {
-        window.location.href = res.data.url;
-      } else {
-        alert('Enrolled in demo mode! Access unlocked.');
-        router.push('/dashboard/student');
+      if (hasRemoteApi) {
+        const res = await api.post('/purchases', {
+          courseId,
+          amount: Number(course.price ?? course.coursePrice ?? 99),
+        });
+        if (res.data && res.data.url) {
+          window.location.href = res.data.url;
+          return;
+        }
       }
-    } catch (err) {
-      alert('Enrolled successfully! Redirecting to student dashboard.');
-      router.push('/dashboard/student');
+      enrollLocalCourse(course.slug || courseId);
+      setStatusToast('Enrolled successfully! All course lessons and downloads are now unlocked.');
+      setTimeout(() => setStatusToast(null), 4000);
+    } catch {
+      enrollLocalCourse(course.slug || courseId);
+      setStatusToast('Enrolled in workspace preview mode! Full curriculum unlocked.');
+      setTimeout(() => setStatusToast(null), 4000);
     } finally {
       setIsPurchasing(false);
     }
@@ -242,11 +258,14 @@ export default function CourseDetailsPageClient({
       router.push('/auth/login');
       return;
     }
-    try {
-      await api.post('/users/wishlist', { courseId });
-      await refreshProfile();
-    } catch (err) {
-      console.error('Failed to toggle wishlist:', err);
+    toggleLocalWishlist(courseId);
+    if (hasRemoteApi) {
+      try {
+        await api.post('/users/wishlist', { courseId });
+        await refreshProfile();
+      } catch {
+        // Local optimistic state already updated
+      }
     }
   };
 
@@ -302,17 +321,24 @@ export default function CourseDetailsPageClient({
   const handleToggleProgress = async (lessonId: string, currentCompleted: boolean) => {
     if (!user || !course) return;
     setUpdatingProgress(lessonId);
-    try {
-      const res = await api.post(`/courses/${courseId}/progress`, {
-        lessonId,
-        completed: !currentCompleted,
-      });
-      setProgress(res.data);
-    } catch (err) {
-      console.error('Failed to update progress:', err);
-    } finally {
-      setUpdatingProgress(null);
+    const existing: string[] = progress?.completedLessons || [];
+    const nextCompleted = currentCompleted
+      ? existing.filter((id) => id !== lessonId)
+      : [...existing, lessonId];
+    setProgress({ ...(progress || {}), completedLessons: nextCompleted });
+
+    if (hasRemoteApi) {
+      try {
+        const res = await api.post(`/courses/${courseId}/progress`, {
+          lessonId,
+          completed: !currentCompleted,
+        });
+        setProgress(res.data);
+      } catch {
+        // Keep optimistic local progress
+      }
     }
+    setUpdatingProgress(null);
   };
 
   const activeLessonType = selectedLesson?.type || selectedLesson?.lessonType || 'video';
@@ -330,6 +356,26 @@ export default function CourseDetailsPageClient({
   return (
     <div className="min-h-screen bg-[#fafafa] dark:bg-[#09090b] text-neutral-900 dark:text-neutral-100 transition-colors">
       <Navbar />
+      <ScrollProgressBar />
+
+      {/* Floating Status Toast */}
+      {statusToast && (
+        <div
+          role="status"
+          className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-neutral-900 border border-emerald-500/50 text-white px-4 py-2.5 rounded-lg shadow-xl flex items-center gap-2.5 text-xs"
+        >
+          <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+          <span>{statusToast}</span>
+          <button
+            type="button"
+            onClick={() => setStatusToast(null)}
+            className="ml-2 text-neutral-400 hover:text-white cursor-pointer"
+            aria-label="Dismiss notification"
+          >
+            ✕
+          </button>
+        </div>
+      )}
 
       {/* Floating Download Toast */}
       {downloadToast && (
@@ -344,9 +390,19 @@ export default function CourseDetailsPageClient({
 
       {/* Fullscreen Image Lightbox Modal */}
       {isImageModalOpen && selectedLesson && downloadInfo && (
-        <div className="fixed inset-0 z-50 bg-black/90 flex flex-col items-center justify-center p-4">
-          <div className="absolute top-4 right-4 flex items-center gap-2 z-10">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Blueprint fullscreen viewer"
+          onClick={() => setIsImageModalOpen(false)}
+          className="fixed inset-0 z-50 bg-black/90 flex flex-col items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="absolute top-4 right-4 flex items-center gap-2 z-10"
+          >
             <button
+              type="button"
               onClick={() => handleDownload(downloadInfo.url, downloadInfo.fileName)}
               className="btn-primary text-xs"
             >
@@ -354,6 +410,7 @@ export default function CourseDetailsPageClient({
               <span>Download Blueprint ({downloadInfo.fileSize})</span>
             </button>
             <button
+              type="button"
               onClick={() => setIsImageModalOpen(false)}
               className="btn-secondary text-xs"
             >
@@ -361,7 +418,10 @@ export default function CourseDetailsPageClient({
             </button>
           </div>
 
-          <div className="max-w-6xl max-h-[85vh] w-full flex items-center justify-center overflow-auto p-4">
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="max-w-6xl max-h-[85vh] w-full flex items-center justify-center overflow-auto p-4"
+          >
             <img
               src={selectedLesson.imageUrl || downloadInfo.url}
               alt={selectedLesson.title}
@@ -848,7 +908,7 @@ export default function CourseDetailsPageClient({
                         <div className="p-6 space-y-4 text-xs text-neutral-300">
                           <div className="bg-neutral-900 border border-neutral-800 rounded p-4 space-y-2">
                             <span className="font-semibold uppercase tracking-wider text-neutral-400 text-[10px]">
-                              Artifact Specification
+                              Technical Specification Synopsis
                             </span>
                             <p className="text-neutral-300 leading-relaxed">
                               {selectedLesson?.summary || 'Verified specification documents, schema contracts, and implementation blueprints.'}
@@ -865,10 +925,13 @@ export default function CourseDetailsPageClient({
                           <Globe className="w-6 h-6" />
                         </div>
                         <div className="max-w-md space-y-1">
+                          <p className="text-[10px] font-mono uppercase tracking-wider text-emerald-400">
+                            Interactive Online Lab &amp; Specification Resource
+                          </p>
                           <h3 className="text-base font-semibold text-white">{selectedLesson?.title}</h3>
                           <p className="text-xs text-neutral-400">{selectedLesson?.summary || 'Interactive external hands-on lab environment.'}</p>
                         </div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 flex-wrap justify-center">
                           <a
                             href={selectedLesson?.webLink || 'https://github.com/niloykm/edemy'}
                             target="_blank"
@@ -876,8 +939,32 @@ export default function CourseDetailsPageClient({
                             className="btn-primary text-xs"
                           >
                             <ExternalLink className="w-3.5 h-3.5" />
-                            <span>Launch Lab ({selectedLesson?.webLinkDomain || 'external'})</span>
+                            <span>Launch Interactive Lab ({selectedLesson?.webLinkDomain || 'external'})</span>
                           </a>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const url = selectedLesson?.webLink || 'https://github.com/niloykm/edemy';
+                              if (typeof navigator !== 'undefined' && navigator.clipboard) {
+                                navigator.clipboard.writeText(url).catch(() => {});
+                              }
+                              setCopiedResourceLink(true);
+                              setTimeout(() => setCopiedResourceLink(false), 1800);
+                            }}
+                            className="px-3 py-2 rounded-md border border-neutral-700 bg-neutral-900 hover:bg-neutral-800 text-neutral-200 text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                          >
+                            {copiedResourceLink ? (
+                              <>
+                                <Check className="w-3.5 h-3.5 text-emerald-400" />
+                                <span>URL Copied</span>
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="w-3.5 h-3.5" />
+                                <span>Copy URL</span>
+                              </>
+                            )}
+                          </button>
                         </div>
                       </div>
                     ) :
@@ -1098,29 +1185,36 @@ export default function CourseDetailsPageClient({
                           </button>
 
                           {/* Dense Lesson Rows */}
-                          {isOpen && (
-                            <div className="border-t border-neutral-100 dark:border-neutral-800/60 divide-y divide-neutral-100 dark:divide-neutral-800/40 bg-neutral-50/40 dark:bg-neutral-950/30">
-                              {mod.lessons?.map((lesson, lessonIdx) => {
-                                const isSelected = selectedLesson?.id === lesson.id;
-                                const isFree = Boolean(lesson.isFreePreview);
-                                const isUnlocked = isEnrolled || isFree;
-                                const isCompleted = progress?.completedLessons?.includes(lesson.id);
-                                const lType = lesson.type || lesson.lessonType || 'video';
-                                const itemDownloadInfo = getLessonDownloadInfo(lesson);
-                                const isDownloadable = isDownloadableLesson(lesson);
+                          <AnimatePresence initial={false}>
+                            {isOpen && (
+                              <motion.div
+                                initial={{ height: 0, opacity: 0 }}
+                                animate={{ height: 'auto', opacity: 1 }}
+                                exit={{ height: 0, opacity: 0 }}
+                                transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                                className="overflow-hidden border-t border-neutral-100 dark:border-neutral-800/60 divide-y divide-neutral-100 dark:divide-neutral-800/40 bg-neutral-50/40 dark:bg-neutral-950/30"
+                              >
+                                {mod.lessons?.map((lesson, lessonIdx) => {
+                                  const isSelected = selectedLesson?.id === lesson.id;
+                                  const isFree = Boolean(lesson.isFreePreview);
+                                  const isUnlocked = isEnrolled || isFree;
+                                  const isCompleted = progress?.completedLessons?.includes(lesson.id);
+                                  const lType = lesson.type || lesson.lessonType || 'video';
+                                  const itemDownloadInfo = getLessonDownloadInfo(lesson);
+                                  const isDownloadable = isDownloadableLesson(lesson);
 
-                                return (
-                                  <div
-                                    key={lesson.id || lessonIdx}
-                                    onClick={() => isUnlocked && handleSelectLesson(lesson)}
-                                    className={`px-3 py-2 flex items-center justify-between gap-2.5 text-xs transition-colors cursor-pointer ${
-                                      isSelected
-                                        ? 'bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-950 font-semibold'
-                                        : isUnlocked
-                                        ? 'hover:bg-neutral-100 dark:hover:bg-neutral-800/60 text-neutral-800 dark:text-neutral-200'
-                                        : 'opacity-60 text-neutral-400 cursor-not-allowed'
-                                    }`}
-                                  >
+                                  return (
+                                    <div
+                                      key={lesson.id || lessonIdx}
+                                      onClick={() => handleSelectLesson(lesson)}
+                                      className={`px-3 py-2 flex items-center justify-between gap-2.5 text-xs transition-colors cursor-pointer ${
+                                        isSelected
+                                          ? 'bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-950 font-semibold'
+                                          : isUnlocked
+                                          ? 'hover:bg-neutral-100 dark:hover:bg-neutral-800/60 text-neutral-800 dark:text-neutral-200'
+                                          : 'hover:bg-neutral-100/70 dark:hover:bg-neutral-900/60 text-neutral-500'
+                                      }`}
+                                    >
                                     {/* Left: Status icon + Lesson Title */}
                                     <div className="flex items-center gap-2 min-w-0">
                                       <div className="flex-shrink-0">
@@ -1161,10 +1255,11 @@ export default function CourseDetailsPageClient({
                                       </span>
                                     </div>
                                   </div>
-                                );
-                              })}
-                            </div>
-                          )}
+                                  );
+                                })}
+                              </motion.div>
+                            )}
+                          </AnimatePresence>
                         </div>
                       );
                     })}

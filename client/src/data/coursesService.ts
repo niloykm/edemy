@@ -1,6 +1,6 @@
 import { Course, Lesson, SEED_COURSES, SEED_LIVE_CLASSES, SEED_WORKSHOPS, ALL_COURSES, getCourseByIdOrSlug } from './coursesData';
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'https://lms-backend-chi-orcin.vercel.app/api';
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || '';
 
 function mapLesson(item: any, idx: number, fallbackPreview?: string): Lesson {
   const type = item.type || item.lessonType || 'video';
@@ -48,9 +48,13 @@ export async function getCoursesServerSide(type?: 'video' | 'online' | 'offline'
     ? ALL_COURSES
     : SEED_COURSES;
 
+  if (!API_BASE) {
+    return fallback;
+  }
+
   try {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 2200);
+    const timeoutId = setTimeout(() => controller.abort(), 1800);
 
     const query = type && type !== 'all' ? `?type=${type}` : '';
     const res = await fetch(`${API_BASE}/courses${query}`, {
@@ -149,10 +153,14 @@ export async function getCourseByIdOrSlugServerSide(idOrSlug: string): Promise<C
     return localMatch;
   }
 
-  // 2. Try remote API if not in seed
+  // 2. Try remote API if configured and not in local seed
+  if (!API_BASE) {
+    return SEED_COURSES[0];
+  }
+
   try {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 2000);
+    const timeoutId = setTimeout(() => controller.abort(), 1800);
 
     const res = await fetch(`${API_BASE}/courses/${idOrSlug}`, {
       signal: controller.signal,

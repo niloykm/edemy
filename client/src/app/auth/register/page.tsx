@@ -41,11 +41,11 @@ export default function RegisterPage() {
       <main className="flex-1 flex flex-col items-center justify-center px-4 py-20">
         <div className="w-full max-w-md bg-white dark:bg-[#121215] rounded-xl border border-neutral-200 dark:border-neutral-800 p-6 sm:p-8 space-y-5">
           <div>
-            <h2 className="text-lg font-semibold text-neutral-900 dark:text-neutral-100 tracking-tight">
-              Create Workstation Account
-            </h2>
+            <h1 className="text-lg font-semibold text-neutral-900 dark:text-neutral-100 tracking-tight">
+              Create Ndemy Account
+            </h1>
             <p className="text-xs text-neutral-500 mt-0.5">
-              Get access to the complete engineering course catalog and interactive classrooms.
+              Unlock self-paced courses, downloadable study guides, and live classes across every discipline.
             </p>
           </div>
 

@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Navbar from '@/components/Navbar';
 import { useAuth } from '@/context/AuthContext';
+import { ALL_COURSES } from '@/data/coursesData';
 import { 
   User as UserIcon, Mail, ShieldAlert, Award, BookOpen, Heart, Save, 
   RefreshCw, UserPlus, CheckCircle, LogOut, ArrowRight, LayoutDashboard
@@ -10,7 +11,7 @@ import {
 import Link from 'next/link';
 
 export default function ProfilePage() {
-  const { user, token, api, refreshProfile, logout } = useAuth();
+  const { user, token, api, hasRemoteApi, refreshProfile, updateLocalProfile, logout } = useAuth();
   
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -41,25 +42,33 @@ export default function ProfilePage() {
   useEffect(() => {
     if (!user || !token) return;
 
+    if (!hasRemoteApi) {
+      setCourses(ALL_COURSES);
+      if (user.role === 'parent') {
+        setLinkedStudents([{ _id: 'demo_student_1', name: 'Maya Patel', email: 'maya@student.ndemy.org' }]);
+      }
+      return;
+    }
+
     const loadData = async () => {
       try {
         const res = await api.get('/courses');
         setCourses(res.data);
-      } catch (err) {
-        console.error('Failed to load courses', err);
+      } catch {
+        setCourses(ALL_COURSES);
       }
 
       if (user.role === 'parent') {
         try {
           const res = await api.get('/users/parent/students');
           setLinkedStudents(res.data);
-        } catch (err) {
-          console.error('Failed to load linked students', err);
+        } catch {
+          // Non-critical
         }
       }
     };
     loadData();
-  }, [user, token, api]);
+  }, [user, token, api, hasRemoteApi]);
 
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -67,12 +76,15 @@ export default function ProfilePage() {
     setSuccessMsg('');
     setErrorMsg('');
     try {
-      const generatedAvatar = `https://api.dicebear.com/7.x/bottts/svg?seed=${avatarSeed || name}`;
-      await api.put('/users/profile', {
-        name,
-        imageUrl: generatedAvatar
-      });
-      await refreshProfile();
+      const generatedAvatar = `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(avatarSeed || name)}`;
+      updateLocalProfile({ name, imageUrl: generatedAvatar });
+      if (hasRemoteApi) {
+        await api.put('/users/profile', {
+          name,
+          imageUrl: generatedAvatar
+        });
+        await refreshProfile();
+      }
       setSuccessMsg('Profile configuration updated successfully.');
     } catch (err: any) {
       setErrorMsg(err.response?.data?.message || 'Failed to update profile.');
@@ -102,11 +114,12 @@ export default function ProfilePage() {
 
   if (!user) {
     return (
-      <div className="min-h-screen bg-[#fafafa] dark:bg-[#09090b] text-neutral-900 dark:text-neutral-100 flex flex-col justify-center items-center">
+      <div className="min-h-screen bg-[#fafafa] dark:bg-[#09090b] text-neutral-900 dark:text-neutral-100 flex flex-col justify-center items-center px-4">
         <Navbar />
-        <div className="p-8 border border-neutral-200 dark:border-neutral-800 rounded-lg text-center space-y-3 bg-white dark:bg-[#121215]">
+        <div className="p-8 border border-neutral-200 dark:border-neutral-800 rounded-lg text-center space-y-3 bg-white dark:bg-[#121215] max-w-sm w-full">
           <ShieldAlert className="w-8 h-8 text-neutral-400 mx-auto" />
-          <p className="text-xs text-neutral-500">Sign in to manage workstation settings.</p>
+          <h1 className="text-base font-semibold text-neutral-900 dark:text-neutral-100">Profile &amp; Settings</h1>
+          <p className="text-xs text-neutral-500">Sign in to manage your learning profile, certificates, and enrollments.</p>
           <Link href="/auth/login" className="btn-primary text-xs">Sign In</Link>
         </div>
       </div>

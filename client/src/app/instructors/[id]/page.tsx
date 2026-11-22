@@ -11,7 +11,7 @@ import { Star, Clock, BookOpen, Users, Award, ShieldAlert, ArrowLeft } from 'luc
 
 export default function InstructorProfilePage() {
   const { id } = useParams();
-  const { api } = useAuth();
+  const { api, hasRemoteApi } = useAuth();
   
   const [instructor, setInstructor] = useState<any>(null);
   const [courses, setCourses] = useState<any[]>([]);
@@ -21,14 +21,7 @@ export default function InstructorProfilePage() {
 
   useEffect(() => {
     const fetchProfileData = async () => {
-      try {
-        const userRes = await api.get(`/users/${educatorId}`);
-        setInstructor(userRes.data);
-
-        const coursesRes = await api.get('/courses');
-        const tutorCourses = coursesRes.data.filter((c: any) => String(c.educator) === educatorId);
-        setCourses(tutorCourses.length > 0 ? tutorCourses : ALL_COURSES.slice(0, 3));
-      } catch (err) {
+      const loadLocalFallback = () => {
         const matchingCourse = ALL_COURSES.find(c =>
           c.instructor?.name.toLowerCase().includes(educatorId.toLowerCase()) ||
           c.tutorNames?.toLowerCase().includes(educatorId.toLowerCase())
@@ -36,9 +29,9 @@ export default function InstructorProfilePage() {
 
         setInstructor({
           name: matchingCourse.instructor?.name || 'Dr. Sophia Vance',
-          role: matchingCourse.instructor?.role || 'Principal AI Architect at Anthropic Labs',
+          role: matchingCourse.instructor?.role || 'Principal AI Educator & Architect',
           imageUrl: matchingCourse.instructor?.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200',
-          bio: matchingCourse.instructor?.bio || 'Senior software engineering architect and researcher.',
+          bio: matchingCourse.instructor?.bio || 'Educator, practitioner, and curriculum designer.',
           rating: 4.96,
           studentsCount: 14200,
           coursesCount: 3,
@@ -47,12 +40,29 @@ export default function InstructorProfilePage() {
         setCourses(ALL_COURSES.filter(c => c.instructor?.name === matchingCourse.instructor?.name).length > 0
           ? ALL_COURSES.filter(c => c.instructor?.name === matchingCourse.instructor?.name)
           : ALL_COURSES.slice(0, 3));
+      };
+
+      if (!hasRemoteApi) {
+        loadLocalFallback();
+        setLoading(false);
+        return;
+      }
+
+      try {
+        const userRes = await api.get(`/users/${educatorId}`);
+        setInstructor(userRes.data);
+
+        const coursesRes = await api.get('/courses');
+        const tutorCourses = coursesRes.data.filter((c: any) => String(c.educator) === educatorId);
+        setCourses(tutorCourses.length > 0 ? tutorCourses : ALL_COURSES.slice(0, 3));
+      } catch {
+        loadLocalFallback();
       } finally {
         setLoading(false);
       }
     };
     fetchProfileData();
-  }, [educatorId, api]);
+  }, [educatorId, api, hasRemoteApi]);
 
   if (loading) {
     return (

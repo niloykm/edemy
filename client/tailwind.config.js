@@ -39,6 +39,7 @@ module.exports = {
           'sans-serif',
         ],
         mono: [
+          '"JetBrains Mono"',
           'ui-monospace',
           'SFMono-Regular',
           'Menlo',

@@ -15,11 +15,13 @@ interface CourseCardProps {
 
 export default function CourseCard({ course, onPreview, dense }: CourseCardProps) {
   const router = useRouter();
-  const { user, api, refreshProfile } = useAuth();
+  const { user, api, hasRemoteApi, refreshProfile, toggleLocalWishlist } = useAuth();
 
   const courseId = String(course.id || course._id);
   const courseSlug = course.slug || courseId;
-  const isWishlisted = user?.wishlist?.includes(courseId);
+  const isWishlisted = Boolean(
+    user?.wishlist?.includes(courseId) || user?.wishlist?.includes(courseSlug)
+  );
   const isEnrolled = Boolean(
     user?.enrolledCourses?.includes(courseId) ||
     user?.enrolledCourses?.includes(course.slug)
@@ -40,7 +42,7 @@ export default function CourseCard({ course, onPreview, dense }: CourseCardProps
   const thumbnail = course.thumbnailUrl || course.courseThumbnail || 'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=800&auto=format&fit=crop&q=80';
   const instructorAvatar = course.instructor?.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120&auto=format&fit=crop&q=80';
   const instructorName = course.instructor?.name || course.tutorNames || 'Lead Instructor';
-  const instructorRole = course.instructor?.role || course.instructor?.company || 'Staff Engineer';
+  const instructorRole = course.instructor?.role || course.instructor?.company || 'Course Instructor';
 
   const handleToggleWishlist = async (e: React.MouseEvent) => {
     e.preventDefault();
@@ -49,11 +51,14 @@ export default function CourseCard({ course, onPreview, dense }: CourseCardProps
       router.push('/auth/login');
       return;
     }
-    try {
-      await api.post('/users/wishlist', { courseId });
-      await refreshProfile();
-    } catch (err) {
-      console.error('Failed to toggle wishlist:', err);
+    toggleLocalWishlist(courseId);
+    if (hasRemoteApi) {
+      try {
+        await api.post('/users/wishlist', { courseId });
+        await refreshProfile();
+      } catch {
+        // Local optimistic state already updated
+      }
     }
   };
 
@@ -98,7 +103,7 @@ export default function CourseCard({ course, onPreview, dense }: CourseCardProps
         <div className="absolute top-2 left-2 right-2 flex items-center justify-between pointer-events-none">
           <div className="flex items-center gap-1.5 flex-wrap">
             <span className="px-2 py-0.5 rounded text-[11px] font-semibold uppercase tracking-wider bg-neutral-950/85 text-neutral-200 border border-neutral-800 backdrop-blur-xs">
-              {course.category || (course.type === 'online' ? 'Live Cohort' : 'Engineering')}
+              {course.category || (course.type === 'online' ? 'Live Class' : 'Course')}
             </span>
             {course.level && (
               <span className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-medium uppercase tracking-wider border backdrop-blur-xs ${getLevelBadgeClass(course.level)}`}>
@@ -207,7 +212,7 @@ export default function CourseCard({ course, onPreview, dense }: CourseCardProps
           {course.lessons?.some(l => !isMediaLesson(l.type || l.lessonType)) && (
             <div className="flex items-center gap-1 text-[10px] text-neutral-600 dark:text-neutral-400 font-mono">
               <Download className="w-2.5 h-2.5 text-neutral-400" />
-              <span>Includes blueprints & verified RFC specs</span>
+              <span>Includes study guides &amp; downloadable resources</span>
             </div>
           )}
         </div>

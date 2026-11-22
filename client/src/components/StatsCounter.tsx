@@ -1,7 +1,9 @@
 'use client';
 
 import React from 'react';
-import { Users, Terminal, Rocket, Award, ShieldCheck, CheckCircle2 } from 'lucide-react';
+import Link from 'next/link';
+import { Users, BookOpen, Award, CheckCircle2 } from 'lucide-react';
+import ScrollReveal from '@/components/ScrollReveal';
 
 interface MetricItem {
   value: string;
@@ -12,42 +14,42 @@ interface MetricItem {
 
 const METRICS: MetricItem[] = [
   {
-    value: '14,200+',
-    label: 'Active Engineers',
-    detail: 'From Stripe, Google, AWS & top startups',
+    value: '185,000+',
+    label: 'Active Learners',
+    detail: 'Across 140+ countries worldwide',
     icon: Users,
   },
   {
-    value: '428,000+',
-    label: 'Labs & Tests Run',
-    detail: 'Real-time in-browser automated suites',
-    icon: Terminal,
+    value: '2,400+',
+    label: 'Expert-Led Courses',
+    detail: 'Video, audio, live classes & workshops',
+    icon: BookOpen,
   },
   {
-    value: '8,950+',
-    label: 'Production Systems Shipped',
-    detail: 'Verifiable capstones deployed to production',
-    icon: Rocket,
+    value: '1.2M+',
+    label: 'Lessons & Quizzes Completed',
+    detail: 'Interactive assessments & study guides',
+    icon: CheckCircle2,
   },
   {
-    value: '94.6%',
-    label: 'Track Completion Rate',
-    detail: 'Industry benchmark: ~12% completion',
+    value: '94.2%',
+    label: 'Learner Satisfaction',
+    detail: 'Rated 4.9/5 across verified student reviews',
     icon: Award,
   },
 ];
 
-const TECH_ECOSYSTEM = [
-  { name: 'Next.js 15', category: 'App Router / RSC' },
-  { name: 'TypeScript 5', category: 'Strict Type Systems' },
-  { name: 'PostgreSQL', category: 'WAL & Internals' },
-  { name: 'NestJS', category: 'Enterprise Backend' },
-  { name: 'Docker', category: 'Containers & Sandbox' },
-  { name: 'Tailwind CSS', category: 'Design Systems' },
-  { name: 'Redis', category: 'Caching & Rate Limits' },
-  { name: 'Go', category: 'Distributed Raft' },
-  { name: 'Rust', category: 'Zero-Cost Systems' },
-  { name: 'Kubernetes', category: 'Cloud Infrastructure' },
+const SUBJECT_ECOSYSTEM = [
+  { name: 'Business & Finance', category: 'Strategy & Modeling', href: '/courses?category=Business+%26+Finance' },
+  { name: 'Data & AI', category: 'Analytics & LLMs', href: '/courses?category=Artificial+Intelligence' },
+  { name: 'Design & Creative', category: 'UI/UX & Storytelling', href: '/courses?category=Design+%26+Creative' },
+  { name: 'Software & Tech', category: 'Web & Cloud', href: '/courses?category=Web+Development' },
+  { name: 'Marketing & Growth', category: 'Brand & SEO', href: '/courses?category=Marketing+%26+Growth' },
+  { name: 'Languages', category: 'Fluency & Writing', href: '/courses?category=Languages' },
+  { name: 'Science & Math', category: 'Calculus & Physics', href: '/courses?category=Science+%26+Humanities' },
+  { name: 'Leadership', category: 'Management & Speaking', href: '/courses?category=Personal+Growth' },
+  { name: 'Photography', category: 'Visual Arts & Video', href: '/courses?search=Photography' },
+  { name: 'Personal Growth', category: 'Focus & Habits', href: '/courses?category=Personal+Growth' },
 ];
 
 export default function StatsCounter() {
@@ -59,13 +61,14 @@ export default function StatsCounter() {
           {METRICS.map((metric, idx) => {
             const Icon = metric.icon;
             return (
-              <div
+              <ScrollReveal
                 key={metric.label}
+                delay={idx * 0.06}
                 className="relative pl-5 border-l-2 border-emerald-500/80 dark:border-emerald-500/70 py-1"
               >
                 <div className="flex items-center gap-2 mb-1">
                   <Icon className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                  <span className="text-[11px] font-mono uppercase tracking-wider text-neutral-500 dark:text-neutral-400 font-semibold">
+                  <span className="text-[11px] font-mono uppercase tracking-wider text-neutral-600 dark:text-neutral-400 font-semibold tabular-nums">
                     Metric 0{idx + 1}
                   </span>
                 </div>
@@ -75,37 +78,38 @@ export default function StatsCounter() {
                 <div className="text-sm font-semibold text-neutral-800 dark:text-neutral-200 mt-1">
                   {metric.label}
                 </div>
-                <div className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
+                <div className="text-xs text-neutral-600 dark:text-neutral-400 mt-0.5">
                   {metric.detail}
                 </div>
-              </div>
+              </ScrollReveal>
             );
           })}
         </div>
 
-        {/* Monochromatic Tech Stack Bar */}
+        {/* Popular Learning Subjects Bar */}
         <div className="pt-8 border-t border-neutral-200 dark:border-neutral-800/80">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-shrink-0">
               <span className="w-2 h-2 rounded-full bg-emerald-500" />
               <span className="text-xs font-mono uppercase tracking-wider text-neutral-600 dark:text-neutral-400 font-medium">
-                Production Stacks Taught & Benchmarked:
+                Popular Subjects &amp; Disciplines:
               </span>
             </div>
 
             <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
-              {TECH_ECOSYSTEM.map((tech) => (
-                <div
-                  key={tech.name}
-                  className="group inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#18181b] hover:border-neutral-400 dark:hover:border-neutral-600 transition-colors"
+              {SUBJECT_ECOSYSTEM.map((subject) => (
+                <Link
+                  key={subject.name}
+                  href={subject.href}
+                  className="group inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#18181b] hover:border-emerald-500/60 dark:hover:border-emerald-500/50 transition-colors"
                 >
                   <span className="text-xs font-mono font-medium text-neutral-900 dark:text-neutral-100 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
-                    {tech.name}
+                    {subject.name}
                   </span>
-                  <span className="text-[10px] font-mono text-neutral-400 dark:text-neutral-500 hidden sm:inline">
-                    / {tech.category}
+                  <span className="text-[10px] font-mono text-neutral-500 dark:text-neutral-400 hidden sm:inline">
+                    / {subject.category}
                   </span>
-                </div>
+                </Link>
               ))}
             </div>
           </div>

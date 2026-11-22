@@ -7,7 +7,7 @@ import { useAuth } from '@/context/AuthContext';
 import { Send, MessageSquare, User, Loader2 } from 'lucide-react';
 
 function ChatContent() {
-  const { api, user } = useAuth();
+  const { api, user, hasRemoteApi } = useAuth();
   const searchParams = useSearchParams();
   const targetTutorId = searchParams.get('tutorId');
   const targetRecipientId = searchParams.get('recipientId');
@@ -21,6 +21,16 @@ function ChatContent() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const loadContacts = async () => {
+    if (!hasRemoteApi) {
+      const demoContacts = [
+        { _id: 'inst_1', name: 'Prof. Claire Bennett', role: 'teacher', imageUrl: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=120&auto=format&fit=crop&q=80' },
+        { _id: 'inst_2', name: 'Dr. Sophia Vance', role: 'teacher', imageUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120&auto=format&fit=crop&q=80' },
+      ];
+      setContacts(demoContacts);
+      setActiveContact(demoContacts[0]);
+      setLoadingContacts(false);
+      return;
+    }
     try {
       const res = await api.get('/chat/contacts');
       setContacts(res.data);
@@ -36,8 +46,8 @@ function ChatContent() {
       } else if (res.data.length > 0 && !activeContact) {
         setActiveContact(res.data[0]);
       }
-    } catch (err) {
-      console.error('Failed to load chat contacts:', err);
+    } catch {
+      setContacts([]);
     } finally {
       setLoadingContacts(false);
     }
@@ -46,24 +56,26 @@ function ChatContent() {
   useEffect(() => {
     if (user) {
       loadContacts();
+    } else {
+      setLoadingContacts(false);
     }
-  }, [user, targetTutorId, targetRecipientId]);
+  }, [user, targetTutorId, targetRecipientId, hasRemoteApi]);
 
   useEffect(() => {
     async function loadHistory() {
-      if (!activeContact) return;
+      if (!activeContact || !hasRemoteApi) return;
       setLoadingMessages(true);
       try {
         const res = await api.get(`/chat/history/${activeContact._id}`);
         setMessages(res.data);
-      } catch (err) {
-        console.error('Failed to load chat history:', err);
+      } catch {
+        // Keep current messages
       } finally {
         setLoadingMessages(false);
       }
     }
     loadHistory();
-  }, [activeContact]);
+  }, [activeContact, api, hasRemoteApi]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -102,9 +114,9 @@ function ChatContent() {
           {/* Contacts Rail (Left) */}
           <div className="w-full md:w-72 border-r border-neutral-200 dark:border-neutral-800 flex flex-col bg-neutral-50 dark:bg-neutral-900/40">
             <div className="p-3.5 border-b border-neutral-200 dark:border-neutral-800">
-              <h2 className="text-xs font-semibold uppercase tracking-wider text-neutral-700 dark:text-neutral-300">
+              <h1 className="text-xs font-semibold uppercase tracking-wider text-neutral-700 dark:text-neutral-300">
                 Direct Messaging
-              </h2>
+              </h1>
             </div>
 
             <div className="flex-1 overflow-y-auto divide-y divide-neutral-100 dark:divide-neutral-800/60 text-xs">

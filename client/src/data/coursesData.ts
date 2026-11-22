@@ -162,10 +162,28 @@ export function getCourseTechStack(course: Course): string[] {
   if (course.techStack && course.techStack.length > 0) return course.techStack;
   const title = (course.title || course.courseTitle || '').toLowerCase();
   const cat = (course.category || '').toLowerCase();
+  if (cat.includes('business') || cat.includes('finance') || title.includes('financial') || title.includes('strategy')) {
+    return ['Strategy', 'Financial Modeling', 'Unit Economics', 'Excel'];
+  }
+  if (cat.includes('ui/ux') || cat.includes('design') || title.includes('figma') || title.includes('design')) {
+    return ['Figma', 'UI/UX', 'Typography', 'Prototyping'];
+  }
+  if (cat.includes('marketing') || title.includes('marketing') || title.includes('growth')) {
+    return ['Brand Strategy', 'SEO', 'Analytics', 'Copywriting'];
+  }
+  if (cat.includes('personal') || cat.includes('leadership') || title.includes('speaking') || title.includes('communication')) {
+    return ['Storytelling', 'Leadership', 'Executive Presence', 'Negotiation'];
+  }
+  if (cat.includes('photo') || cat.includes('creative') || title.includes('photography') || title.includes('video')) {
+    return ['Composition', 'Lighting', 'Color Grading', 'Storytelling'];
+  }
+  if (cat.includes('language') || title.includes('spanish') || title.includes('english')) {
+    return ['Conversation', 'Grammar', 'Pronunciation', 'Fluency'];
+  }
   if (title.includes('agent') || title.includes('rag') || cat.includes('artificial') || cat.includes('ai')) {
     return ['LangGraph', 'Python', 'FastAPI', 'Vector DB'];
   }
-  if (title.includes('next.js') || title.includes('react') && !title.includes('native')) {
+  if (title.includes('next.js') || (title.includes('react') && !title.includes('native'))) {
     return ['Next.js 15', 'React 19', 'TypeScript', 'Tailwind'];
   }
   if (title.includes('distributed') || title.includes('raft')) {
@@ -189,10 +207,10 @@ export function getCourseTechStack(course: Course): string[] {
   if (title.includes('typescript')) {
     return ['TypeScript 5', 'AST', 'Zod', 'Typebox'];
   }
-  if (title.includes('data science') || title.includes('machine learning')) {
-    return ['Python', 'PyTorch', 'Pandas', 'Scikit-Learn'];
+  if (title.includes('data science') || title.includes('machine learning') || cat.includes('data')) {
+    return ['Python', 'Statistics', 'SQL', 'Visualization'];
   }
-  return ['TypeScript', 'Node.js', 'PostgreSQL', 'Docker'];
+  return ['Video Lessons', 'Quizzes', 'Study Guides', 'Certificate'];
 }
 
 export function getCourseProjectsCount(course: Course): number {
@@ -201,8 +219,490 @@ export function getCourseProjectsCount(course: Course): number {
   return mods >= 4 ? 4 : 3;
 }
 
-// 12 Production Tech Courses
+// General-Purpose & Specialized Courses
 export const SEED_COURSES: Course[] = [
+  {
+    id: 'course-business-strategy',
+    _id: 'course-business-strategy',
+    slug: 'business-strategy-financial-modeling',
+    title: 'Business Strategy, Financial Modeling & Valuation Masterclass',
+    courseTitle: 'Business Strategy, Financial Modeling & Valuation Masterclass',
+    subtitle: 'Master unit economics, 3-statement financial modeling, competitive moats, and executive decision-making with real case studies.',
+    courseDescription: 'A comprehensive business and finance curriculum designed for aspiring founders, managers, and analysts. Build dynamic financial forecasts, evaluate unit economics, and craft investor-ready strategic plans.',
+    category: 'Business & Finance',
+    level: 'Beginner',
+    price: 79,
+    coursePrice: 79,
+    originalPrice: 149,
+    discount: 47,
+    rating: 4.95,
+    ratings: Array(34).fill({ rating: 5 }),
+    reviewsCount: 3120,
+    duration: '18h 30m',
+    durationMinutes: 1110,
+    lessonsCount: 16,
+    thumbnailUrl: 'https://images.unsplash.com/photo-1554224155-6726b3ff858f?w=800&auto=format&fit=crop&q=80',
+    courseThumbnail: 'https://images.unsplash.com/photo-1554224155-6726b3ff858f?w=800&auto=format&fit=crop&q=80',
+    previewVideoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
+    instructor: {
+      name: 'Prof. Claire Bennett',
+      role: 'Former VP of Strategy & MBA Lecturer',
+      avatarUrl: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=200&auto=format&fit=crop&q=80',
+      bio: '15+ years advising Fortune 500 executives and high-growth startups on corporate strategy, M&A valuation, and unit economics.',
+      company: 'Bennett Advisory'
+    },
+    tutorNames: 'Prof. Claire Bennett',
+    institutionName: 'Ndemy Business School',
+    type: 'video',
+    badge: 'Bestseller',
+    techStack: ['Financial Modeling', 'Strategy', 'Excel'],
+    projectsCount: 4,
+    enrolledStudents: [],
+    curriculum: [
+      {
+        id: 'bs-m1',
+        title: 'Module 1: Competitive Strategy & Unit Economics',
+        lessons: [
+          {
+            id: 'bs-1',
+            lessonId: 'bs-1',
+            title: 'Deconstructing Competitive Moats & Market Positioning',
+            lessonTitle: 'Deconstructing Competitive Moats & Market Positioning',
+            duration: '28m',
+            durationMinutes: 28,
+            type: 'video',
+            lessonType: 'video',
+            isFreePreview: true,
+            videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
+            summary: 'Learn how enduring businesses build pricing power and defensible market positions.'
+          },
+          {
+            id: 'bs-2',
+            lessonId: 'bs-2',
+            title: '3-Statement Financial Modeling Workbook (PDF)',
+            lessonTitle: '3-Statement Financial Modeling Workbook (PDF)',
+            duration: '20m',
+            durationMinutes: 20,
+            type: 'pdf',
+            lessonType: 'pdf',
+            isFreePreview: true,
+            pdfUrl: '/downloads/distributed-systems-staff-cheatsheet.pdf',
+            fileName: 'Financial-Modeling-Workbook.pdf',
+            fileSize: '2.4 MB',
+            summary: 'Step-by-step reference workbook for income statements, balance sheets, and cash flow.'
+          }
+        ]
+      },
+      { id: 'bs-m2', title: 'Module 2: Revenue Forecasting & Runway', lessons: [] },
+      { id: 'bs-m3', title: 'Module 3: Valuation & Capital Allocation', lessons: [] },
+      { id: 'bs-m4', title: 'Module 4: Executive Strategy Presentation', lessons: [] }
+    ],
+    lessons: [
+      {
+        id: 'bs-1',
+        lessonId: 'bs-1',
+        title: 'Deconstructing Competitive Moats & Market Positioning',
+        lessonTitle: 'Deconstructing Competitive Moats & Market Positioning',
+        duration: '28m',
+        durationMinutes: 28,
+        type: 'video',
+        lessonType: 'video',
+        isFreePreview: true,
+        videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
+      },
+      {
+        id: 'bs-2',
+        lessonId: 'bs-2',
+        title: '3-Statement Financial Modeling Workbook (PDF)',
+        lessonTitle: '3-Statement Financial Modeling Workbook (PDF)',
+        duration: '20m',
+        durationMinutes: 20,
+        type: 'pdf',
+        lessonType: 'pdf',
+        isFreePreview: true,
+        pdfUrl: '/downloads/distributed-systems-staff-cheatsheet.pdf',
+        fileName: 'Financial-Modeling-Workbook.pdf',
+        fileSize: '2.4 MB',
+      }
+    ],
+    createdAt: '2026-01-15T10:00:00Z'
+  },
+  {
+    id: 'course-public-speaking',
+    _id: 'course-public-speaking',
+    slug: 'public-speaking-executive-communication',
+    title: 'Public Speaking, Storytelling & Executive Communication',
+    courseTitle: 'Public Speaking, Storytelling & Executive Communication',
+    subtitle: 'Overcome stage fright, structure persuasive presentations, and command any room with confidence and clarity.',
+    courseDescription: 'Practical communication training for leaders, educators, and professionals. Learn vocal presence, narrative framing, slide design, and high-stakes Q&A techniques.',
+    category: 'Personal Growth',
+    level: 'Beginner',
+    price: 49,
+    coursePrice: 49,
+    originalPrice: 99,
+    discount: 50,
+    rating: 4.92,
+    ratings: Array(25).fill({ rating: 5 }),
+    reviewsCount: 2450,
+    duration: '12h 15m',
+    durationMinutes: 735,
+    lessonsCount: 14,
+    thumbnailUrl: 'https://images.unsplash.com/photo-1475721027785-f74eccf877e2?w=800&auto=format&fit=crop&q=80',
+    courseThumbnail: 'https://images.unsplash.com/photo-1475721027785-f74eccf877e2?w=800&auto=format&fit=crop&q=80',
+    previewVideoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
+    instructor: {
+      name: 'Daniel Okafor',
+      role: 'Keynote Coach & Communication Director',
+      avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&auto=format&fit=crop&q=80',
+      bio: 'Has coached over 400 TEDx speakers, founders, and university lecturers on persuasive storytelling.',
+      company: 'SpeakClear Academy'
+    },
+    tutorNames: 'Daniel Okafor',
+    institutionName: 'Ndemy Leadership Studio',
+    type: 'video',
+    badge: 'Top Rated',
+    techStack: ['Storytelling', 'Leadership', 'Persuasion'],
+    projectsCount: 3,
+    enrolledStudents: [],
+    curriculum: [
+      {
+        id: 'ps-m1',
+        title: 'Module 1: Presence, Pacing & Overcoming Anxiety',
+        lessons: [
+          {
+            id: 'ps-1',
+            lessonId: 'ps-1',
+            title: 'The 3-Second Hook: Capturing Attention Immediately',
+            lessonTitle: 'The 3-Second Hook: Capturing Attention Immediately',
+            duration: '22m',
+            durationMinutes: 22,
+            type: 'video',
+            lessonType: 'video',
+            isFreePreview: true,
+            videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
+          }
+        ]
+      },
+      { id: 'ps-m2', title: 'Module 2: Structuring Memorable Stories', lessons: [] },
+      { id: 'ps-m3', title: 'Module 3: Handling Tough Q&A Sessions', lessons: [] },
+      { id: 'ps-m4', title: 'Module 4: Capstone Keynote Delivery', lessons: [] }
+    ],
+    lessons: [
+      {
+        id: 'ps-1',
+        lessonId: 'ps-1',
+        title: 'The 3-Second Hook: Capturing Attention Immediately',
+        lessonTitle: 'The 3-Second Hook: Capturing Attention Immediately',
+        duration: '22m',
+        durationMinutes: 22,
+        type: 'video',
+        lessonType: 'video',
+        isFreePreview: true,
+        videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
+      }
+    ],
+    createdAt: '2026-01-18T10:00:00Z'
+  },
+  {
+    id: 'course-digital-photography',
+    _id: 'course-digital-photography',
+    slug: 'digital-photography-visual-storytelling',
+    title: 'Digital Photography, Lighting & Visual Storytelling',
+    courseTitle: 'Digital Photography, Lighting & Visual Storytelling',
+    subtitle: 'Master composition, natural & studio lighting, exposure triangle, and color grading for portraits and travel.',
+    courseDescription: 'Go from auto-mode to full creative control. Learn framing, depth of field, Lightroom color workflows, and how to tell compelling visual stories.',
+    category: 'Design & Creative',
+    level: 'Beginner',
+    price: 59,
+    coursePrice: 59,
+    originalPrice: 119,
+    discount: 50,
+    rating: 4.91,
+    ratings: Array(20).fill({ rating: 5 }),
+    reviewsCount: 1890,
+    duration: '14h 45m',
+    durationMinutes: 885,
+    lessonsCount: 15,
+    thumbnailUrl: 'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=800&auto=format&fit=crop&q=80',
+    courseThumbnail: 'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=800&auto=format&fit=crop&q=80',
+    previewVideoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
+    instructor: {
+      name: 'Elena Morales',
+      role: 'Editorial Photographer & Creative Director',
+      avatarUrl: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=200&auto=format&fit=crop&q=80',
+      bio: 'Award-winning documentary and portrait photographer published in National Geographic Traveler and Monocle.',
+      company: 'Morales Studio'
+    },
+    tutorNames: 'Elena Morales',
+    institutionName: 'Ndemy Creative Arts',
+    type: 'video',
+    techStack: ['Composition', 'Lighting', 'Color Grading'],
+    projectsCount: 4,
+    enrolledStudents: [],
+    curriculum: [
+      {
+        id: 'dp-m1',
+        title: 'Module 1: Mastering Exposure & Natural Light',
+        lessons: [
+          {
+            id: 'dp-1',
+            lessonId: 'dp-1',
+            title: 'Aperture, Shutter Speed & ISO Explained Visually',
+            lessonTitle: 'Aperture, Shutter Speed & ISO Explained Visually',
+            duration: '26m',
+            durationMinutes: 26,
+            type: 'video',
+            lessonType: 'video',
+            isFreePreview: true,
+            videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
+          }
+        ]
+      },
+      { id: 'dp-m2', title: 'Module 2: Framing & Visual Storytelling', lessons: [] },
+      { id: 'dp-m3', title: 'Module 3: Portrait & Street Photography', lessons: [] },
+      { id: 'dp-m4', title: 'Module 4: Editing & Color Grading Workflow', lessons: [] }
+    ],
+    lessons: [
+      {
+        id: 'dp-1',
+        lessonId: 'dp-1',
+        title: 'Aperture, Shutter Speed & ISO Explained Visually',
+        lessonTitle: 'Aperture, Shutter Speed & ISO Explained Visually',
+        duration: '26m',
+        durationMinutes: 26,
+        type: 'video',
+        lessonType: 'video',
+        isFreePreview: true,
+        videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
+      }
+    ],
+    createdAt: '2026-01-20T10:00:00Z'
+  },
+  {
+    id: 'course-behavioral-economics',
+    _id: 'course-behavioral-economics',
+    slug: 'behavioral-economics-decision-making',
+    title: 'Behavioral Economics, Psychology & Better Decision-Making',
+    courseTitle: 'Behavioral Economics, Psychology & Better Decision-Making',
+    subtitle: 'Understand cognitive biases, incentives, habit formation, and how people actually make financial and life choices.',
+    courseDescription: 'Bridging psychology and economics, this course explores prospect theory, nudges, decision hygiene, and practical frameworks for smarter choices.',
+    category: 'Science & Humanities',
+    level: 'Intermediate',
+    price: 69,
+    coursePrice: 69,
+    originalPrice: 129,
+    discount: 46,
+    rating: 4.94,
+    ratings: Array(22).fill({ rating: 5 }),
+    reviewsCount: 1640,
+    duration: '15h 20m',
+    durationMinutes: 920,
+    lessonsCount: 12,
+    thumbnailUrl: 'https://images.unsplash.com/photo-1507413245164-6160d8298b31?w=800&auto=format&fit=crop&q=80',
+    courseThumbnail: 'https://images.unsplash.com/photo-1507413245164-6160d8298b31?w=800&auto=format&fit=crop&q=80',
+    previewVideoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
+    instructor: {
+      name: 'Dr. Julian Park',
+      role: 'Professor of Behavioral Science',
+      avatarUrl: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=200&auto=format&fit=crop&q=80',
+      bio: 'Behavioral economist and author researching consumer choice, public policy nudges, and habit design.',
+      company: 'Center for Decision Science'
+    },
+    tutorNames: 'Dr. Julian Park',
+    institutionName: 'Ndemy Humanities',
+    type: 'video',
+    techStack: ['Decision Science', 'Psychology', 'Economics'],
+    projectsCount: 3,
+    enrolledStudents: [],
+    curriculum: [
+      {
+        id: 'be-m1',
+        title: 'Module 1: System 1 vs System 2 Thinking',
+        lessons: [
+          {
+            id: 'be-1',
+            lessonId: 'be-1',
+            title: 'Why Smart People Make Predictably Irrational Choices',
+            lessonTitle: 'Why Smart People Make Predictably Irrational Choices',
+            duration: '30m',
+            durationMinutes: 30,
+            type: 'video',
+            lessonType: 'video',
+            isFreePreview: true,
+            videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
+          }
+        ]
+      },
+      { id: 'be-m2', title: 'Module 2: Loss Aversion & Framing Effects', lessons: [] },
+      { id: 'be-m3', title: 'Module 3: Choice Architecture & Nudges', lessons: [] },
+      { id: 'be-m4', title: 'Module 4: Designing Better Habits', lessons: [] }
+    ],
+    lessons: [
+      {
+        id: 'be-1',
+        lessonId: 'be-1',
+        title: 'Why Smart People Make Predictably Irrational Choices',
+        lessonTitle: 'Why Smart People Make Predictably Irrational Choices',
+        duration: '30m',
+        durationMinutes: 30,
+        type: 'video',
+        lessonType: 'video',
+        isFreePreview: true,
+        videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
+      }
+    ],
+    createdAt: '2026-01-22T10:00:00Z'
+  },
+  {
+    id: 'course-digital-marketing',
+    _id: 'course-digital-marketing',
+    slug: 'digital-marketing-growth-analytics',
+    title: 'Modern Digital Marketing, Brand Growth & Analytics',
+    courseTitle: 'Modern Digital Marketing, Brand Growth & Analytics',
+    subtitle: 'Learn SEO, content strategy, paid acquisition, email lifecycles, and conversion analytics from scratch.',
+    courseDescription: 'A practical marketing curriculum covering customer acquisition, brand positioning, organic search, and measuring campaign ROI.',
+    category: 'Marketing & Growth',
+    level: 'Beginner',
+    price: 64,
+    coursePrice: 64,
+    originalPrice: 129,
+    discount: 50,
+    rating: 4.89,
+    ratings: Array(19).fill({ rating: 5 }),
+    reviewsCount: 2210,
+    duration: '16h 10m',
+    durationMinutes: 970,
+    lessonsCount: 16,
+    thumbnailUrl: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=800&auto=format&fit=crop&q=80',
+    courseThumbnail: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=800&auto=format&fit=crop&q=80',
+    previewVideoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
+    instructor: {
+      name: 'Hannah Brooks',
+      role: 'VP of Growth Marketing',
+      avatarUrl: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=200&auto=format&fit=crop&q=80',
+      bio: 'Led growth and brand marketing at three consumer marketplaces from launch to 10M+ users.',
+      company: 'GrowthLoop'
+    },
+    tutorNames: 'Hannah Brooks',
+    institutionName: 'Ndemy Business School',
+    type: 'video',
+    techStack: ['SEO', 'Brand Strategy', 'Analytics'],
+    projectsCount: 4,
+    enrolledStudents: [],
+    curriculum: [
+      {
+        id: 'dm-m1',
+        title: 'Module 1: Brand Positioning & Audience Research',
+        lessons: [
+          {
+            id: 'dm-1',
+            lessonId: 'dm-1',
+            title: 'Crafting Value Propositions That Convert',
+            lessonTitle: 'Crafting Value Propositions That Convert',
+            duration: '24m',
+            durationMinutes: 24,
+            type: 'video',
+            lessonType: 'video',
+            isFreePreview: true,
+            videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
+          }
+        ]
+      },
+      { id: 'dm-m2', title: 'Module 2: Content & Organic Search (SEO)', lessons: [] },
+      { id: 'dm-m3', title: 'Module 3: Lifecycle Email & Retention', lessons: [] },
+      { id: 'dm-m4', title: 'Module 4: Attribution & Campaign ROI', lessons: [] }
+    ],
+    lessons: [
+      {
+        id: 'dm-1',
+        lessonId: 'dm-1',
+        title: 'Crafting Value Propositions That Convert',
+        lessonTitle: 'Crafting Value Propositions That Convert',
+        duration: '24m',
+        durationMinutes: 24,
+        type: 'video',
+        lessonType: 'video',
+        isFreePreview: true,
+        videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
+      }
+    ],
+    createdAt: '2026-01-25T10:00:00Z'
+  },
+  {
+    id: 'course-spanish-fluency',
+    _id: 'course-spanish-fluency',
+    slug: 'conversational-spanish-fluency-mastery',
+    title: 'Conversational Spanish: Everyday Fluency & Cultural Immersion',
+    courseTitle: 'Conversational Spanish: Everyday Fluency & Cultural Immersion',
+    subtitle: 'Speak Spanish naturally in travel, business, and daily conversations with audio drills and interactive dialogues.',
+    courseDescription: 'Forget rote memorization. Learn high-frequency vocabulary, natural pronunciation, and real-world conversational patterns with native speakers.',
+    category: 'Languages',
+    level: 'Beginner',
+    price: 39,
+    coursePrice: 39,
+    originalPrice: 79,
+    discount: 51,
+    rating: 4.93,
+    ratings: Array(26).fill({ rating: 5 }),
+    reviewsCount: 2780,
+    duration: '13h 40m',
+    durationMinutes: 820,
+    lessonsCount: 18,
+    thumbnailUrl: 'https://images.unsplash.com/photo-1543269865-cbf427effbad?w=800&auto=format&fit=crop&q=80',
+    courseThumbnail: 'https://images.unsplash.com/photo-1543269865-cbf427effbad?w=800&auto=format&fit=crop&q=80',
+    previewVideoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
+    instructor: {
+      name: 'Mateo Alvarez',
+      role: 'Linguist & Polyglot Educator',
+      avatarUrl: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200&auto=format&fit=crop&q=80',
+      bio: 'Applied linguistics specialist who has taught Spanish and Portuguese to over 50,000 adult learners.',
+      company: 'LinguaLab'
+    },
+    tutorNames: 'Mateo Alvarez',
+    institutionName: 'Ndemy Language Institute',
+    type: 'video',
+    techStack: ['Conversation', 'Pronunciation', 'Audio Drills'],
+    projectsCount: 3,
+    enrolledStudents: [],
+    curriculum: [
+      {
+        id: 'sp-m1',
+        title: 'Module 1: Core Sounds & Everyday Greetings',
+        lessons: [
+          {
+            id: 'sp-1',
+            lessonId: 'sp-1',
+            title: 'The 100 Most Useful Spanish Phrases in Real Life',
+            lessonTitle: 'The 100 Most Useful Spanish Phrases in Real Life',
+            duration: '20m',
+            durationMinutes: 20,
+            type: 'video',
+            lessonType: 'video',
+            isFreePreview: true,
+            videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
+          }
+        ]
+      },
+      { id: 'sp-m2', title: 'Module 2: Ordering, Travel & Socializing', lessons: [] },
+      { id: 'sp-m3', title: 'Module 3: Past & Future Storytelling', lessons: [] },
+      { id: 'sp-m4', title: 'Module 4: Business & Cultural Fluency', lessons: [] }
+    ],
+    lessons: [
+      {
+        id: 'sp-1',
+        lessonId: 'sp-1',
+        title: 'The 100 Most Useful Spanish Phrases in Real Life',
+        lessonTitle: 'The 100 Most Useful Spanish Phrases in Real Life',
+        duration: '20m',
+        durationMinutes: 20,
+        type: 'video',
+        lessonType: 'video',
+        isFreePreview: true,
+        videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
+      }
+    ],
+    createdAt: '2026-01-28T10:00:00Z'
+  },
   {
     id: 'course-ai-agent-engineering',
     _id: 'course-ai-agent-engineering',

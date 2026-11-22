@@ -213,7 +213,7 @@ export default function CreateCoursePage() {
                 type="text"
                 value={courseTutors}
                 onChange={(e) => setCourseTutors(e.target.value)}
-                placeholder="Jane Doe, John Smith"
+                placeholder="Prof. Claire Bennett, Dr. Sophia Vance"
                 className="input"
               />
             </div>

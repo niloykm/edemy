@@ -2,7 +2,8 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { Check, ChevronDown, ChevronUp, Sparkles, HelpCircle, Shield, Zap } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Check, ChevronDown, Zap } from 'lucide-react';
 
 interface Tier {
   name: string;
@@ -18,53 +19,53 @@ interface Tier {
 
 const TIERS: Tier[] = [
   {
-    name: 'Community Tier',
+    name: 'Free Starter',
     price: '$0',
-    billing: 'Free forever • No CC needed',
-    description: 'Instant access to foundational modules, architecture blueprints, and developer community.',
+    billing: 'Free forever • No credit card needed',
+    description: 'Explore Lesson 1 of any course, download starter study guides, and join our global learning community.',
     features: [
-      'Free Module 1 access across all 12+ flagship tracks',
-      'Downloadable system RFC blueprints & cheatsheets',
-      'Ndemy Community Discord & study groups',
-      'In-browser sandbox basic test runner runs',
+      'Free Lesson 1 previews across 2,400+ courses',
+      'Downloadable study guides & concept maps',
+      'Ndemy Community forums & study groups',
+      'Interactive module knowledge checks',
     ],
-    cta: 'Start Free Lesson',
+    cta: 'Start Learning Free',
     ctaLink: '/courses',
     highlighted: false,
   },
   {
-    name: 'Pro All-Access Pass',
+    name: 'Ndemy Plus',
     badge: 'Most Popular',
-    price: '$29',
-    billing: 'per month • or $290 billed annually',
-    description: 'Full unconstrained access to every engineering track, in-browser test runner, and verifiable certifications.',
+    price: '$19',
+    billing: 'per month • or $180 billed annually',
+    description: 'Unlimited access to every self-paced course across business, tech, design, languages, and science — plus verified certificates.',
     features: [
-      'Unlimited access to all 12+ tracks & future releases',
-      'Unlimited in-browser containerized lab test runs',
-      'Downloadable production Dockerfiles & repo templates',
-      'Verified completion certificates for LinkedIn',
-      'Continuous curriculum updates matching latest Node/React/Go versions',
-      'Priority Discord role & instructor Q&A access',
+      'Unlimited access to all 2,400+ courses & new releases',
+      'Unlimited interactive quizzes & practice workbooks',
+      'Downloadable PDF guides, templates & audio lessons',
+      'Verified completion certificates for LinkedIn & resumes',
+      'Learn on desktop or mobile at your own pace',
+      'Priority instructor Q&A access',
     ],
-    cta: 'Get Pro All-Access',
+    cta: 'Get Ndemy Plus',
     ctaLink: '/auth/register',
     highlighted: true,
   },
   {
-    name: 'Cohort Mentorship',
+    name: 'Live Cohort & Mentorship',
     badge: 'Limited to 25 / cohort',
-    price: '$499',
-    billing: 'one-time payment per 8-week sprint',
-    description: 'Intensive 8-week guided sprint with live teardowns and 1-on-1 PR reviews from Staff Engineers.',
+    price: '$299',
+    billing: 'one-time payment per 6-week cohort',
+    description: 'Guided 6-week interactive cohorts with live instructor classes, peer workshops, and personalized project feedback.',
     features: [
-      'Everything in Pro All-Access Pass included',
-      '8 weeks of live weekly architecture teardowns via Google Meet',
-      '1-on-1 pull request code reviews by Staff Engineers',
-      'Capstone project defense & portfolio audit',
-      'Direct referrals to hiring partner engineering managers',
-      'Physical campus workshop invitations where available',
+      'Everything in Ndemy Plus included',
+      '6 weeks of live interactive classes & Q&A',
+      'Personalized feedback on your capstone project',
+      'Small-group accountability & study sessions',
+      'Career & portfolio review with industry mentors',
+      'In-person workshop invitations where available',
     ],
-    cta: 'Apply for Next Cohort',
+    cta: 'Explore Live Classes',
     ctaLink: '/live-classes',
     highlighted: false,
   },
@@ -72,28 +73,28 @@ const TIERS: Tier[] = [
 
 const FAQS = [
   {
-    question: 'How is Ndemy different from video playlists on YouTube or Udemy?',
-    answer: 'Most platforms sell passive video tutorials where you copy code with zero deep comprehension. Ndemy is an active developer workstation: every lesson requires passing real in-browser test suites, understanding memory layouts via RFC diagrams, and shipping production-grade capstone architectures.',
+    question: 'How is Ndemy different from other online course platforms?',
+    answer: 'Ndemy brings together the breadth of Udemy, the structured rigor of Coursera, and the interactive clarity of Khan Academy in one fast, distraction-free platform — offering video, audio, downloadable PDFs, live classes, and in-person workshops.',
   },
   {
     question: 'Can I learn entirely at my own pace or do I need to attend live sessions?',
-    answer: 'All self-paced tracks and Pro All-Access modules are 100% on-demand with instant in-browser test runners. If you want synchronous live mentorship, our Live Online Cohorts and In-Person Workshops meet weekly for hands-on code reviews and architecture teardowns.',
+    answer: 'All self-paced courses and Ndemy Plus modules are 100% on-demand so you can learn whenever it fits your schedule. If you prefer real-time interaction, you can join our Live Online Classes or In-Person Workshops.',
   },
   {
-    question: 'Do I get access to future curriculum updates and new modules?',
-    answer: 'Yes! Pro All-Access subscribers receive automatic access to all updated modules (e.g. Next.js 15 upgrades, React 19 revisions, Go releases) as soon as they are benchmarked by our staff engineering team.',
+    question: 'Do I receive a certificate when I finish a course?',
+    answer: 'Yes! Every completed course in Ndemy Plus or individual course purchase includes a verified digital certificate you can share directly on LinkedIn, your resume, or with your employer.',
   },
   {
-    question: 'Who owns the code and capstone projects I build during the coursework?',
-    answer: 'You own 100% of the code, repositories, and architectural artifacts you build. We encourage students to publish their capstones to GitHub, deploy them to live URLs, and present them in interviews.',
+    question: 'Can I preview a course before enrolling?',
+    answer: 'Absolutely. Lesson 1 of every course is available as a free preview, and you can inspect the full syllabus, instructor bio, and included resources before you enroll.',
   },
   {
-    question: 'What prerequisites do I need before taking advanced tracks?',
-    answer: 'Each track page clearly lists prerequisites. Foundational tracks start from scratch, while advanced tracks (like Raft Consensus or AI Swarms) expect familiarity with general programming syntax. Module 1 is always free so you can assess the track difficulty without risk.',
+    question: 'What subjects are available on Ndemy?',
+    answer: 'Ndemy covers Business & Finance, Data & AI, UI/UX & Creative Design, Software & Technology, Marketing, Languages, Science & Math, and Personal Development.',
   },
   {
-    question: 'Can I get this reimbursed by my employer or learning budget?',
-    answer: 'Yes! Over 60% of our active practitioners expense their Pro pass or Cohort enrollment using their corporate professional development or L&D stipend. We generate standard tax-compliant company invoices immediately upon checkout.',
+    question: 'Can I expense Ndemy through my employer or school?',
+    answer: 'Yes! Many learners use their company L&D stipend or university education budget. We provide itemized receipts and invoices immediately after checkout.',
   },
 ];
 
@@ -111,13 +112,13 @@ export default function PricingAndFAQ() {
         <div className="text-center max-w-3xl mx-auto space-y-3 mb-14">
           <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-[11px] font-mono font-semibold uppercase tracking-wider bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
             <Zap className="w-3.5 h-3.5" />
-            <span>Transparent Enrollment Tiers</span>
+            <span>Simple, Flexible Plans</span>
           </div>
           <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-neutral-900 dark:text-neutral-100">
-            Invest in skills that change your engineering trajectory.
+            Invest in skills that move your life and career forward.
           </h2>
           <p className="text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed">
-            No hidden fees. Free foundational access to get started, transparent monthly plans, or cohort mentorship sprints.
+            Start for free, unlock unlimited learning with Ndemy Plus, or join an interactive live cohort.
           </p>
         </div>
 
@@ -152,7 +153,7 @@ export default function PricingAndFAQ() {
                 {/* Price */}
                 <div className="mb-6 pb-6 border-b border-neutral-100 dark:border-neutral-800">
                   <div className="flex items-baseline gap-1">
-                    <span className="text-3xl sm:text-4xl font-bold font-mono tracking-tight text-neutral-900 dark:text-neutral-100">
+                    <span className="text-3xl sm:text-4xl font-bold font-mono tracking-tight tabular-nums text-neutral-900 dark:text-neutral-100">
                       {tier.price}
                     </span>
                   </div>
@@ -194,7 +195,7 @@ export default function PricingAndFAQ() {
               Frequently Asked Questions
             </h3>
             <p className="text-xs text-neutral-500">
-              Everything you need to know about curriculums, labs, and mentorship.
+              Everything you need to know about courses, certificates, and live classes.
             </p>
           </div>
 
@@ -207,21 +208,37 @@ export default function PricingAndFAQ() {
                   className="rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#121215] overflow-hidden transition-colors"
                 >
                   <button
+                    type="button"
+                    aria-expanded={isOpen}
                     onClick={() => toggleFaq(idx)}
-                    className="w-full p-4 text-left flex items-center justify-between gap-4 hover:bg-neutral-50 dark:hover:bg-[#18181b]/50 transition-colors"
+                    className="w-full p-4 text-left flex items-center justify-between gap-4 hover:bg-neutral-50 dark:hover:bg-[#18181b]/50 transition-colors cursor-pointer"
                   >
                     <span className="font-semibold text-xs sm:text-sm text-neutral-900 dark:text-neutral-100">
                       {faq.question}
                     </span>
-                    <div className="w-5 h-5 rounded bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center text-neutral-500 flex-shrink-0">
-                      {isOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                    <div className="w-5 h-5 rounded bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center text-neutral-600 dark:text-neutral-400 flex-shrink-0">
+                      <ChevronDown
+                        className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                          isOpen ? 'rotate-180' : ''
+                        }`}
+                      />
                     </div>
                   </button>
-                  {isOpen && (
-                    <div className="px-4 pb-4 pt-1 text-xs text-neutral-600 dark:text-neutral-400 leading-relaxed border-t border-neutral-100 dark:border-neutral-800/80">
-                      {faq.answer}
-                    </div>
-                  )}
+                  <AnimatePresence initial={false}>
+                    {isOpen && (
+                      <motion.div
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: 'auto', opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                        className="overflow-hidden"
+                      >
+                        <div className="px-4 pb-4 pt-2 text-xs text-neutral-600 dark:text-neutral-400 leading-relaxed border-t border-neutral-100 dark:border-neutral-800/80">
+                          {faq.answer}
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </div>
               );
             })}

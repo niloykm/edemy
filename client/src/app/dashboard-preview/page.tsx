@@ -66,9 +66,9 @@ export default function DashboardPreviewPage() {
               </span>
               <span className="text-xs font-mono text-neutral-500">Live Simulation Mode</span>
             </div>
-            <h2 className="font-semibold text-sm text-neutral-900 dark:text-neutral-100">
+            <h1 className="font-semibold text-base sm:text-lg text-neutral-900 dark:text-neutral-100">
               Interactive Dashboard Sandbox
-            </h2>
+            </h1>
             <p className="text-xs text-neutral-500">
               Test progress tracking telemetry, syllabus transitions, and multi-format lesson workspaces.
             </p>

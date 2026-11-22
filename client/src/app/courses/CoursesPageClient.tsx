@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Navbar from '@/components/Navbar';
+import ScrollProgressBar from '@/components/ScrollProgressBar';
 import CourseCard from '@/components/CourseCard';
 import VideoPreviewModal from '@/components/VideoPreviewModal';
 import { Course, SEED_COURSES, ALL_COURSES } from '@/data/coursesData';
@@ -14,6 +15,12 @@ import { AnimatePresence, motion } from 'framer-motion';
 
 const CATEGORIES = [
   'All',
+  'Business & Finance',
+  'Design & Creative',
+  'Personal Growth',
+  'Marketing & Growth',
+  'Science & Humanities',
+  'Languages',
   'Artificial Intelligence',
   'Web Development',
   'Database Design',
@@ -66,9 +73,12 @@ export default function CoursesPageClient({
     return typeParam === 'all' ? ALL_COURSES : SEED_COURSES;
   }, [initialCourses, typeParam]);
 
+  const initialCategoryParam = searchParams.get('category') || 'All';
+  const validInitialCategory = CATEGORIES.includes(initialCategoryParam) ? initialCategoryParam : 'All';
+
   const [courses] = useState<Course[]>(rawCourses);
   const [search, setSearch] = useState(searchParams.get('search') || '');
-  const [category, setCategory] = useState('All');
+  const [category, setCategory] = useState(validInitialCategory);
   const [level, setLevel] = useState('All Levels');
   const [priceRange, setPriceRange] = useState(PRICE_RANGES[0]);
   const [ratingFilter, setRatingFilter] = useState(RATING_OPTIONS[0]);
@@ -76,6 +86,28 @@ export default function CoursesPageClient({
   const [sort, setSort] = useState('popular');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [previewCourse, setPreviewCourse] = useState<Course | null>(null);
+
+  useEffect(() => {
+    const catParam = searchParams.get('category');
+    if (catParam && CATEGORIES.includes(catParam)) {
+      setCategory(catParam);
+      setPage(1);
+    }
+    const qParam = searchParams.get('search');
+    if (qParam !== null) {
+      setSearch(qParam);
+      setPage(1);
+    }
+  }, [searchParams]);
+
+  useEffect(() => {
+    if (!sidebarOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSidebarOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [sidebarOpen]);
 
   // Pagination
   const [page, setPage] = useState(1);
@@ -327,6 +359,7 @@ export default function CoursesPageClient({
   return (
     <div className="min-h-screen bg-[#fafafa] dark:bg-[#09090b] text-neutral-900 dark:text-neutral-100 transition-colors">
       <Navbar />
+      <ScrollProgressBar />
 
       <div className="pt-14">
         {/* Compact Utility Header Bar */}
@@ -336,7 +369,7 @@ export default function CoursesPageClient({
               <div>
                 <div className="flex items-center gap-2 mb-1">
                   <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
-                    {typeParam === 'online' ? 'Real-Time Cohorts' : typeParam === 'offline' ? 'In-Person Hubs' : 'Complete Engineering Syllabus'}
+                    {typeParam === 'online' ? 'Real-Time Cohorts' : typeParam === 'offline' ? 'In-Person Hubs' : 'Complete Course Library'}
                   </span>
                   <span className="text-neutral-400">•</span>
                   <span className="text-xs font-mono tabular-nums text-neutral-500">
@@ -348,7 +381,7 @@ export default function CoursesPageClient({
                     ? 'Live Classes & Cohorts'
                     : typeParam === 'offline'
                     ? 'In-Person Workshops & Labs'
-                    : 'Production Course Catalog'}
+                    : 'Ndemy Course Catalog'}
                 </h1>
               </div>
 
@@ -363,14 +396,22 @@ export default function CoursesPageClient({
                   return (
                     <button
                       key={tab.key}
+                      type="button"
                       onClick={() => router.push(tab.href)}
-                      className={`px-3 py-1 rounded text-xs font-medium transition-colors cursor-pointer ${
+                      className={`relative px-3 py-1 rounded text-xs font-medium transition-colors cursor-pointer ${
                         isActive
-                          ? 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 shadow-sm font-semibold'
+                          ? 'text-neutral-900 dark:text-neutral-100 font-semibold'
                           : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
                       }`}
                     >
-                      {tab.label}
+                      {isActive && (
+                        <motion.span
+                          layoutId="catalog-view-tab-pill"
+                          transition={{ type: 'spring', stiffness: 400, damping: 32 }}
+                          className="absolute inset-0 rounded bg-white dark:bg-neutral-900 shadow-sm"
+                        />
+                      )}
+                      <span className="relative z-10">{tab.label}</span>
                     </button>
                   );
                 })}

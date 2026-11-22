@@ -1,434 +1,850 @@
 'use client';
 
-import React, { useState } from 'react';
-import { Play, Pause, Terminal, Code2, Cpu, CheckCircle2, ChevronRight, Volume2, Maximize2, RotateCcw, Sparkles } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import Link from 'next/link';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+  Play,
+  Pause,
+  BookOpen,
+  Video,
+  FileText,
+  CheckCircle2,
+  RotateCcw,
+  Users,
+  Award,
+  HelpCircle,
+  Download,
+  Terminal,
+  Copy,
+  Check,
+  CornerDownLeft,
+  ArrowUpRight,
+} from 'lucide-react';
 
-type TabMode = 'sandbox' | 'video' | 'architecture';
+type TabMode = 'lesson' | 'cli' | 'live' | 'guide';
 
-const CODE_FILES: Record<string, { lang: string; code: string; testOutput: string[] }> = {
-  'rate-limiter.ts': {
-    lang: 'typescript',
-    code: `import { Redis } from '@upstash/redis';
-
-export class SlidingWindowRateLimiter {
-  constructor(private redis: Redis, private windowMs = 60000, private limit = 60) {}
-
-  async check(identifier: string): Promise<{ allowed: boolean; remaining: number }> {
-    const now = Date.now();
-    const key = \`ratelimit:\${identifier}\`;
-    const clearBefore = now - this.windowMs;
-
-    const pipeline = this.redis.pipeline();
-    pipeline.zremrangebyscore(key, 0, clearBefore);
-    pipeline.zcard(key);
-    pipeline.zadd(key, { score: now, member: \`\${now}-\${Math.random()}\` });
-    pipeline.expire(key, Math.ceil(this.windowMs / 1000));
-
-    const [, currentCount] = await pipeline.exec();
-    const count = (currentCount as number) || 0;
-    
-    return {
-      allowed: count < this.limit,
-      remaining: Math.max(0, this.limit - count - 1),
-    };
-  }
-}`,
-    testOutput: [
-      '[INFO] Initializing sandboxed Redis node at 127.0.0.1:6379',
-      '[PASS] sliding-window: permits burst of 50 requests in 200ms (took 14ms)',
-      '[PASS] sliding-window: throttles 61st request with 429 Too Many Requests (took 6ms)',
-      '[PASS] sliding-window: expires stale timestamp buckets correctly (took 18ms)',
-      '✨ 3 passed, 0 failed in 38ms (Memory: 22.4MB)',
-    ],
-  },
-  'route.ts': {
-    lang: 'typescript',
-    code: `import { NextRequest, NextResponse } from 'next/server';
-import { SlidingWindowRateLimiter } from '@/lib/rate-limiter';
-import { redis } from '@/lib/redis';
-
-const limiter = new SlidingWindowRateLimiter(redis, 60_000, 100);
-
-export async function POST(req: NextRequest) {
-  const ip = req.headers.get('x-forwarded-for') ?? '127.0.0.1';
-  const { allowed, remaining } = await limiter.check(ip);
-
-  if (!allowed) {
-    return NextResponse.json(
-      { error: 'Rate limit exceeded. Slow down.' },
-      { status: 429, headers: { 'X-RateLimit-Remaining': '0' } }
-    );
-  }
-
-  // Execute authenticated payload pipeline
-  return NextResponse.json({ success: true, remaining });
-}`,
-    testOutput: [
-      '[INFO] Mounting NextRequest mock handler (Node.js runtime)',
-      '[PASS] POST /api/v2/ingest: returns 200 OK under rate quota (took 11ms)',
-      '[PASS] POST /api/v2/ingest: attaches X-RateLimit-Remaining header (took 4ms)',
-      '[PASS] POST /api/v2/ingest: isolates IP subnet buckets accurately (took 15ms)',
-      '✨ All integration suites verified cleanly.',
-    ],
-  },
-  'schema.prisma': {
-    lang: 'prisma',
-    code: `datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+interface SubjectModule {
+  id: string;
+  shortSlug: string;
+  label: string;
+  courseTitle: string;
+  lessonTitle: string;
+  duration: string;
+  instructor: string;
+  cliCommand: string;
+  keyPoints: string[];
+  quizQuestion: string;
+  quizOptions: string[];
+  correctIndex: number;
+  explanation: string;
 }
 
-model Organization {
-  id        String   @id @default(uuid())
-  slug      String   @unique
-  tier      Tier     @default(PRO)
-  members   User[]
-  apiKeys   ApiKey[]
-  createdAt DateTime @default(now())
-
-  @@index([slug, tier])
+interface TerminalEntry {
+  id: string;
+  command: string;
+  lines: { text: string; tone?: 'default' | 'emerald' | 'amber' | 'muted' }[];
 }
 
-model ApiKey {
-  id        String       @id @default(cuid())
-  keyHash   String       @unique
-  orgId     String
-  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  rateQuota Int          @default(1000)
-}`,
-    testOutput: [
-      '[INFO] Generating Prisma client v5.19 & running migration diff',
-      '[PASS] Migration applied: 20261110_init_tenant_schema.sql',
-      '[PASS] Foreign key cascade verified on Organization -> ApiKey',
-      '[PASS] Composite index @@index([slug, tier]) registered on Postgres B-Tree',
-      '✨ Database schema synced in 54ms.',
+const SUBJECT_MODULES: Record<string, SubjectModule> = {
+  finance: {
+    id: 'finance',
+    shortSlug: 'finance-04',
+    label: 'Finance & Strategy',
+    courseTitle: 'Business Strategy & Financial Modeling',
+    lessonTitle: 'Lesson 04: Unit Economics & Compound Growth',
+    duration: '14:20',
+    instructor: 'Prof. Claire Bennett • Former VP Strategy',
+    cliCommand: 'ndemy preview --track finance --lesson 04',
+    keyPoints: [
+      'LTV / CAC ratio measures long-term customer profitability (healthy target >= 3.0x).',
+      'Payback period tracks how many months it takes to recover acquisition cost.',
+      'Gross margin expansion compounds operating leverage at scale.',
     ],
+    quizQuestion: 'If Customer LTV is $1,800 and CAC is $450, what is the LTV:CAC ratio?',
+    quizOptions: [
+      '2.5x (Needs improvement)',
+      '4.0x (Strong unit economics)',
+      '1.5x (Break-even)',
+    ],
+    correctIndex: 1,
+    explanation:
+      '$1,800 / $450 = 4.0x, indicating healthy, scalable unit economics above the 3.0x benchmark.',
+  },
+  design: {
+    id: 'design',
+    shortSlug: 'design-02',
+    label: 'UI/UX & Design',
+    courseTitle: 'Product Design & Visual Storytelling',
+    lessonTitle: 'Lesson 02: Typographic Hierarchy & Contrast',
+    duration: '11:45',
+    instructor: 'Sophie Laurent • Principal Product Designer',
+    cliCommand: 'ndemy preview --track design --lesson 02',
+    keyPoints: [
+      'Establish 3 clear visual levels: primary headline, scannable subhead, and body copy.',
+      'WCAG AA requires at least 4.5:1 contrast ratio for standard body text.',
+      'Consistent 8px spacing rhythm reduces cognitive load on dense screens.',
+    ],
+    quizQuestion: 'What is the minimum WCAG AA contrast ratio for normal body text?',
+    quizOptions: ['2.5:1', '3.0:1', '4.5:1'],
+    correctIndex: 2,
+    explanation:
+      'WCAG AA specifies a minimum 4.5:1 contrast ratio for normal text to ensure readability.',
+  },
+  'ai-data': {
+    id: 'ai-data',
+    shortSlug: 'applied-ai-03',
+    label: 'Applied AI & Data',
+    courseTitle: 'Applied AI & Data Literacy for Everyone',
+    lessonTitle: 'Lesson 03: Structured Prompting & Evaluation',
+    duration: '16:10',
+    instructor: 'Dr. Sophia Vance • Applied AI Educator',
+    cliCommand: 'ndemy preview --track ai-data --lesson 03',
+    keyPoints: [
+      'Define role, context, constraints, and output format for reliable results.',
+      'Few-shot examples anchor tone and structure far better than abstract rules.',
+      'Always verify factual claims against primary sources before publishing.',
+    ],
+    quizQuestion: 'Which technique most reliably standardizes the format of an AI output?',
+    quizOptions: [
+      'Few-shot examples with explicit schema',
+      'Repeating the prompt twice',
+      'Using all-caps',
+    ],
+    correctIndex: 0,
+    explanation:
+      'Providing 2-3 concrete input/output examples anchors structure and reduces formatting drift.',
   },
 };
 
-export default function HeroPlayerMockup() {
-  const [activeTab, setActiveTab] = useState<TabMode>('sandbox');
-  const [activeFile, setActiveFile] = useState<string>('rate-limiter.ts');
-  const [isRunningTests, setIsRunningTests] = useState(false);
-  const [testsRan, setTestsRan] = useState(false);
-  const [isPlaying, setIsPlaying] = useState(true);
+const CLI_PRESETS: { label: string; cmd: string }[] = [
+  { label: 'tracks', cmd: 'ndemy tracks --featured' },
+  { label: 'syllabus', cmd: 'ndemy syllabus finance' },
+  { label: 'quiz', cmd: 'ndemy quiz --verify' },
+  { label: 'cert', cmd: 'ndemy cert --status' },
+];
 
-  const handleRunTests = () => {
-    setIsRunningTests(true);
+function evaluateCliCommand(raw: string): TerminalEntry['lines'] {
+  const cmd = raw.trim().toLowerCase();
+
+  if (!cmd || cmd === 'help' || cmd === 'ndemy help' || cmd === 'ndemy --help') {
+    return [
+      { text: 'Ndemy Curriculum CLI v2.4 — Available commands:', tone: 'emerald' },
+      { text: '  ndemy tracks --featured   List curated multi-discipline tracks', tone: 'default' },
+      { text: '  ndemy syllabus finance    Inspect module breakdown & deliverables', tone: 'default' },
+      { text: '  ndemy quiz --verify       Run sample knowledge-check validation', tone: 'default' },
+      { text: '  ndemy cert --status       Check verified certificate readiness', tone: 'default' },
+      { text: '  clear                     Reset terminal output history', tone: 'muted' },
+    ];
+  }
+
+  if (cmd.includes('tracks')) {
+    return [
+      { text: '[CATALOG] 6 featured disciplines loaded (2,400+ courses total)', tone: 'muted' },
+      { text: '  01  Business & Finance      24h 30m  |  4 modules  |  4.9/5', tone: 'default' },
+      { text: '  02  UI/UX & Product Design  21h 40m  |  4 modules  |  4.9/5', tone: 'default' },
+      { text: '  03  Applied AI & Data       18h 15m  |  4 modules  |  4.8/5', tone: 'default' },
+      { text: '[OK] Run `ndemy syllabus finance` to inspect Lesson 01-04.', tone: 'emerald' },
+    ];
+  }
+
+  if (cmd.includes('syllabus') || cmd.includes('preview')) {
+    return [
+      { text: '[SYLLABUS] Business Strategy & Financial Modeling (24h 30m)', tone: 'amber' },
+      { text: '  M01  Competitive Strategy & Market Positioning    [Free Preview]', tone: 'emerald' },
+      { text: '  M02  Unit Economics & 3-Statement Modeling        [Workbook + Quiz]', tone: 'default' },
+      { text: '  M03  Executive Storytelling & Pitch Decks         [12-Slide Deck]', tone: 'default' },
+      { text: '  M04  Capstone: Quarterly OKR & Operating Plan     [Verified Cert]', tone: 'default' },
+    ];
+  }
+
+  if (cmd.includes('quiz')) {
+    return [
+      { text: '[CHECK] Running Unit Economics knowledge check (3 assertions)...', tone: 'muted' },
+      { text: '  PASS  LTV ($1,800) / CAC ($450) == 4.0x           (12ms)', tone: 'emerald' },
+      { text: '  PASS  Payback period < 12 months benchmark        (08ms)', tone: 'emerald' },
+      { text: '  PASS  Gross margin >= 70% SaaS threshold          (06ms)', tone: 'emerald' },
+      { text: '[OK] 3/3 passed — Module 04 unlocked.', tone: 'emerald' },
+    ];
+  }
+
+  if (cmd.includes('cert')) {
+    return [
+      { text: '[CREDENTIAL] Ndemy Verified Certificate Telemetry', tone: 'amber' },
+      { text: '  Track Progress:  68% (11 of 16 lessons completed)', tone: 'default' },
+      { text: '  Capstone Review: Ready for instructor rubric check', tone: 'default' },
+      { text: '  Credential ID:   NDEMY-2026-8841  [Shareable on LinkedIn]', tone: 'emerald' },
+    ];
+  }
+
+  return [
+    { text: `Command not recognized: "${raw.trim()}"`, tone: 'amber' },
+    { text: 'Type `help` or click a preset above (tracks, syllabus, quiz, cert).', tone: 'muted' },
+  ];
+}
+
+const INITIAL_HISTORY: TerminalEntry[] = [
+  {
+    id: 'init-1',
+    command: 'ndemy tracks --featured',
+    lines: evaluateCliCommand('ndemy tracks --featured'),
+  },
+];
+
+const STUDY_GUIDES = [
+  {
+    name: 'Unit-Economics-Workbook.md',
+    size: '2.4 MB',
+    type: 'PDF & Markdown Guide',
+    content:
+      '# Unit Economics & Compound Growth Workbook\n\n- LTV / CAC target: >= 3.0x\n- Payback Period = CAC / Monthly Gross Margin per Customer\n- Gross Margin = (Revenue - COGS) / Revenue\n',
+  },
+  {
+    name: 'Executive-Strategy-Templates.md',
+    size: '1.1 MB',
+    type: 'Strategy Template',
+    content:
+      '# Executive Strategy Memo Template\n\n1. Situation & Market Context\n2. Core Strategic Trade-off\n3. 36-Month Forecast & Milestones\n4. Key Risks & Mitigations\n',
+  },
+  {
+    name: 'Course-Concept-Map.md',
+    size: '840 KB',
+    type: 'Visual Summary',
+    content:
+      '# Ndemy Course Concept Map\n\nModule 01: Competitive Moats -> Module 02: Financial Modeling -> Module 03: Executive Storytelling -> Module 04: Quarterly OKR Plan\n',
+  },
+];
+
+const STUDIO_TABS: { id: TabMode; label: string; shortLabel: string; icon: React.ComponentType<{ className?: string }> }[] = [
+  { id: 'lesson', label: 'Interactive Lesson', shortLabel: 'Lesson', icon: BookOpen },
+  { id: 'cli', label: 'Course CLI', shortLabel: 'CLI', icon: Terminal },
+  { id: 'live', label: 'Live Class', shortLabel: 'Live', icon: Video },
+  { id: 'guide', label: 'Study Guide', shortLabel: 'Guides', icon: FileText },
+];
+
+export default function HeroPlayerMockup() {
+  const [activeTab, setActiveTab] = useState<TabMode>('lesson');
+  const [activeSubject, setActiveSubject] = useState<string>('finance');
+  const [selectedOption, setSelectedOption] = useState<number>(1);
+  const [isChecking, setIsChecking] = useState(false);
+  const [checkedResult, setCheckedResult] = useState<boolean | null>(null);
+  const [isPlaying, setIsPlaying] = useState(true);
+  const [liveSeconds, setLiveSeconds] = useState(862); // 14:22
+  const [copiedHeader, setCopiedHeader] = useState(false);
+
+  // Course CLI Terminal state
+  const [cliInput, setCliInput] = useState('');
+  const [cliHistory, setCliHistory] = useState<TerminalEntry[]>(INITIAL_HISTORY);
+  const [quickCliRan, setQuickCliRan] = useState(false);
+  const [downloadedFiles, setDownloadedFiles] = useState<Record<string, boolean>>({});
+  const terminalOutputRef = useRef<HTMLDivElement>(null);
+
+  const current = SUBJECT_MODULES[activeSubject];
+
+  useEffect(() => {
+    if (!isPlaying || activeTab !== 'live') return;
+    const timer = setInterval(() => {
+      setLiveSeconds((s) => s + 1);
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [isPlaying, activeTab]);
+
+  useEffect(() => {
+    if (terminalOutputRef.current) {
+      terminalOutputRef.current.scrollTop = terminalOutputRef.current.scrollHeight;
+    }
+  }, [cliHistory]);
+
+  const formatTimer = (totalSec: number) => {
+    const mins = Math.floor(totalSec / 60);
+    const secs = totalSec % 60;
+    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  };
+
+  const handleSubjectChange = (key: string) => {
+    setActiveSubject(key);
+    setSelectedOption(SUBJECT_MODULES[key].correctIndex);
+    setCheckedResult(null);
+    setQuickCliRan(false);
+  };
+
+  const handleCheckAnswer = () => {
+    setIsChecking(true);
     setTimeout(() => {
-      setIsRunningTests(false);
-      setTestsRan(true);
-    }, 600);
+      setIsChecking(false);
+      setCheckedResult(selectedOption === current.correctIndex);
+    }, 280);
+  };
+
+  const handleCopyCommand = () => {
+    const textToCopy =
+      activeTab === 'cli'
+        ? cliHistory.map((e) => `$ ${e.command}\n${e.lines.map((l) => l.text).join('\n')}`).join('\n\n')
+        : current.cliCommand;
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      navigator.clipboard.writeText(textToCopy).catch(() => {});
+    }
+    setCopiedHeader(true);
+    setTimeout(() => setCopiedHeader(false), 1800);
+  };
+
+  const runCliCommand = (rawCmd: string) => {
+    const trimmed = rawCmd.trim();
+    if (!trimmed) return;
+    if (trimmed.toLowerCase() === 'clear') {
+      setCliHistory([]);
+      setCliInput('');
+      return;
+    }
+    const entry: TerminalEntry = {
+      id: `cmd-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      command: trimmed,
+      lines: evaluateCliCommand(trimmed),
+    };
+    setCliHistory((prev) => [...prev.slice(-4), entry]);
+    setCliInput('');
+  };
+
+  const handleCliSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    runCliCommand(cliInput);
+  };
+
+  const handleDownloadGuide = (guide: (typeof STUDY_GUIDES)[number]) => {
+    try {
+      const blob = new Blob([guide.content], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = guide.name;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch {
+      // Fallback visual confirmation
+    }
+    setDownloadedFiles((prev) => ({ ...prev, [guide.name]: true }));
   };
 
   return (
-    <div className="w-full max-w-full rounded-xl border border-neutral-300 dark:border-neutral-800 bg-[#09090b] text-neutral-100 shadow-2xl overflow-hidden flex flex-col font-mono text-xs">
-      {/* Workstation Top Bar with Window Controls & Mode Tabs */}
-      <div className="px-3 sm:px-4 py-2.5 bg-[#121215] border-b border-neutral-800 flex items-center justify-between gap-2 overflow-x-auto">
-        <div className="flex items-center gap-1.5 flex-shrink-0">
-          <div className="w-2.5 h-2.5 rounded-full bg-rose-500/80" />
-          <div className="w-2.5 h-2.5 rounded-full bg-amber-500/80" />
-          <div className="w-2.5 h-2.5 rounded-full bg-emerald-500/80" />
-          <span className="ml-1.5 text-[10px] text-neutral-400 font-mono hidden md:inline">
-            ndemy-workstation // lesson-04-rate-limiting
+    <div className="w-full max-w-full rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c0e] shadow-xl overflow-hidden flex flex-col">
+      {/* Row 1: Clean Window Title Bar (never collides with tabs on 390px mobile or 1440px desktop) */}
+      <div className="px-3.5 sm:px-4 py-2.5 bg-neutral-100/90 dark:bg-[#121215] border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex items-center gap-1.5 flex-shrink-0" aria-hidden="true">
+            <span className="w-2.5 h-2.5 rounded-full bg-rose-500/75" />
+            <span className="w-2.5 h-2.5 rounded-full bg-amber-500/75" />
+            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500/75" />
+          </div>
+          <span className="text-[11px] font-mono text-neutral-600 dark:text-neutral-400 truncate">
+            ndemy-studio // {activeTab === 'cli' ? 'curriculum-cli' : current.shortSlug}
           </span>
         </div>
 
-        {/* View Switcher Tabs */}
-        <div className="flex items-center p-0.5 rounded-md bg-neutral-900 border border-neutral-800 text-[10px] sm:text-[11px] flex-shrink-0">
-          <button
-            onClick={() => setActiveTab('sandbox')}
-            className={`flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded transition-colors ${
-              activeTab === 'sandbox'
-                ? 'bg-neutral-800 text-white font-medium shadow-xs'
-                : 'text-neutral-400 hover:text-neutral-200'
-            }`}
-          >
-            <Code2 className="w-3 h-3 text-emerald-400 flex-shrink-0" />
-            <span><span className="hidden sm:inline">Interactive </span>Sandbox</span>
-          </button>
-          <button
-            onClick={() => setActiveTab('video')}
-            className={`flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded transition-colors ${
-              activeTab === 'video'
-                ? 'bg-neutral-800 text-white font-medium shadow-xs'
-                : 'text-neutral-400 hover:text-neutral-200'
-            }`}
-          >
-            <Play className="w-3 h-3 text-amber-400 fill-amber-400 flex-shrink-0" />
-            <span><span className="hidden sm:inline">Live </span>Stream</span>
-          </button>
-          <button
-            onClick={() => setActiveTab('architecture')}
-            className={`flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded transition-colors ${
-              activeTab === 'architecture'
-                ? 'bg-neutral-800 text-white font-medium shadow-xs'
-                : 'text-neutral-400 hover:text-neutral-200'
-            }`}
-          >
-            <Cpu className="w-3 h-3 text-sky-400 flex-shrink-0" />
-            <span><span className="hidden sm:inline">System </span>Spec</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={handleCopyCommand}
+          className="flex-shrink-0 inline-flex items-center gap-1.5 px-2 py-1 rounded text-[11px] font-mono font-medium text-neutral-600 dark:text-neutral-300 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 hover:border-neutral-400 dark:hover:border-neutral-500 transition-colors cursor-pointer"
+          aria-label={activeTab === 'cli' ? 'Copy terminal output' : 'Copy CLI command'}
+        >
+          {copiedHeader ? (
+            <>
+              <Check className="w-3 h-3 text-emerald-500" />
+              <span className="text-emerald-600 dark:text-emerald-400">Copied</span>
+            </>
+          ) : (
+            <>
+              <Copy className="w-3 h-3" />
+              <span>Copy</span>
+            </>
+          )}
+        </button>
       </div>
 
-      {/* Main Workspace Body */}
-      {activeTab === 'sandbox' && (
-        <div className="flex flex-col h-[380px] sm:h-[420px] max-w-full overflow-hidden">
-          {/* File Tab Strip */}
-          <div className="flex items-center justify-between border-b border-neutral-800 bg-[#0e0e11] px-2 min-w-0 max-w-full overflow-hidden">
-            <div className="flex items-center overflow-x-auto min-w-0 flex-1 scrollbar-none">
-              {Object.keys(CODE_FILES).map((fileName) => (
-                <button
-                  key={fileName}
-                  onClick={() => {
-                    setActiveFile(fileName);
-                    setTestsRan(false);
-                  }}
-                  className={`px-2.5 sm:px-3 py-2 text-xs border-r border-neutral-800/80 flex items-center gap-1.5 transition-colors whitespace-nowrap flex-shrink-0 ${
-                    activeFile === fileName
-                      ? 'bg-[#18181b] text-emerald-400 font-medium border-t-2 border-t-emerald-500'
-                      : 'text-neutral-400 hover:text-neutral-200 hover:bg-neutral-900/50'
-                  }`}
-                >
-                  <span className="text-[10px] text-neutral-500">TS</span>
-                  <span>{fileName}</span>
-                </button>
-              ))}
-            </div>
+      {/* Row 2: Dedicated Mode Switcher with Shared-Element Active Indicator */}
+      <div
+        role="tablist"
+        aria-label="Hero learning studio modes"
+        className="px-3 sm:px-4 py-2 bg-neutral-50 dark:bg-[#0f0f12] border-b border-neutral-200 dark:border-neutral-800 grid grid-cols-2 sm:flex sm:items-center gap-1"
+      >
+        {STUDIO_TABS.map((tab) => {
+          const Icon = tab.icon;
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => setActiveTab(tab.id)}
+              className={`relative px-2.5 py-1.5 rounded-md text-[11px] font-medium transition-colors flex items-center justify-center sm:justify-start gap-1.5 cursor-pointer ${
+                isActive
+                  ? 'text-neutral-900 dark:text-white font-semibold'
+                  : 'text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-200'
+              }`}
+            >
+              {isActive && (
+                <motion.span
+                  layoutId="hero-studio-mode-pill"
+                  transition={{ type: 'spring', stiffness: 400, damping: 32 }}
+                  className="absolute inset-0 rounded-md bg-white dark:bg-neutral-800 border border-neutral-200/90 dark:border-neutral-700 shadow-xs"
+                />
+              )}
+              <Icon className="w-3.5 h-3.5 relative z-10 flex-shrink-0" />
+              <span className="relative z-10 whitespace-nowrap">{tab.label}</span>
+            </button>
+          );
+        })}
+      </div>
 
-            <div className="flex items-center gap-2 pl-2 flex-shrink-0">
-              <button
-                onClick={handleRunTests}
-                disabled={isRunningTests}
-                className="flex items-center gap-1 px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-semibold transition-all duration-150 disabled:opacity-50 whitespace-nowrap"
-              >
-                {isRunningTests ? (
-                  <>
-                    <RotateCcw className="w-3 h-3 animate-spin" />
-                    <span>Executing...</span>
-                  </>
-                ) : (
-                  <>
-                    <Play className="w-3 h-3 fill-white" />
-                    <span>Run Lab Tests</span>
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
-
-          {/* Editor & Code Body */}
-          <div className="flex-1 grid grid-cols-1 md:grid-cols-12 min-w-0 max-w-full overflow-hidden bg-[#09090b]">
-            {/* Code Lines Editor */}
-            <div className="md:col-span-7 min-w-0 max-w-full p-3 sm:p-4 overflow-y-auto overflow-x-auto border-r border-neutral-800/80 text-[11px] leading-relaxed font-mono">
-              <pre className="text-neutral-300">
-                {CODE_FILES[activeFile].code.split('\n').map((line, idx) => (
-                  <div key={idx} className="flex hover:bg-neutral-900/60 px-1 rounded">
-                    <span className="w-7 text-right pr-3 select-none text-neutral-600 tabular-nums">
-                      {idx + 1}
-                    </span>
-                    <span className="flex-1">
-                      {line.includes('class') || line.includes('import') || line.includes('export') || line.includes('return') ? (
-                        <span className="text-sky-400">{line}</span>
-                      ) : line.includes('async') || line.includes('await') || line.includes('constructor') ? (
-                        <span className="text-purple-400">{line}</span>
-                      ) : line.includes('//') ? (
-                        <span className="text-neutral-500 italic">{line}</span>
-                      ) : line.includes('allowed') || line.includes('remaining') ? (
-                        <span className="text-emerald-300">{line}</span>
-                      ) : (
-                        <span>{line}</span>
-                      )}
-                    </span>
-                  </div>
-                ))}
-              </pre>
-            </div>
-
-            {/* In-Browser Test Runner Console */}
-            <div className="md:col-span-5 min-w-0 max-w-full bg-[#0e0e11] p-3 sm:p-4 flex flex-col justify-between overflow-y-auto border-t md:border-t-0 border-neutral-800">
-              <div className="space-y-2">
-                <div className="flex items-center justify-between text-[11px] text-neutral-400 pb-2 border-b border-neutral-800">
-                  <div className="flex items-center gap-1.5 font-semibold text-neutral-300">
-                    <Terminal className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>In-Browser Test Runner</span>
-                  </div>
-                  <span className="px-1.5 py-0.2 rounded bg-emerald-950/80 text-emerald-400 text-[10px] border border-emerald-800/60">
-                    Vitest v2.1
-                  </span>
-                </div>
-
-                <div className="space-y-1.5 pt-1 text-[11px]">
-                  {CODE_FILES[activeFile].testOutput.map((log, i) => (
-                    <div
-                      key={i}
-                      className={`flex items-start gap-1.5 font-mono ${
-                        log.startsWith('[PASS]')
-                          ? 'text-emerald-400'
-                          : log.startsWith('[INFO]')
-                          ? 'text-neutral-400'
-                          : 'text-amber-300 font-semibold'
+      {/* Panel Content with Smooth Mode Switch Transition */}
+      <AnimatePresence mode="wait">
+        {activeTab === 'lesson' && (
+          <motion.div
+            key="panel-lesson"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            className="flex flex-col"
+          >
+            {/* Subject Selector + Action */}
+            <div className="px-3.5 sm:px-4 py-2 bg-neutral-50/70 dark:bg-[#101013] border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between gap-2 flex-wrap">
+              <div className="flex items-center gap-1 flex-wrap">
+                {Object.values(SUBJECT_MODULES).map((subj) => {
+                  const active = activeSubject === subj.id;
+                  return (
+                    <button
+                      key={subj.id}
+                      type="button"
+                      onClick={() => handleSubjectChange(subj.id)}
+                      className={`relative px-2.5 py-1 rounded text-[11px] font-medium transition-colors cursor-pointer ${
+                        active
+                          ? 'text-emerald-800 dark:text-emerald-300 font-semibold'
+                          : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-200'
                       }`}
                     >
-                      {log.startsWith('[PASS]') ? (
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 mt-0.5 flex-shrink-0" />
-                      ) : (
-                        <ChevronRight className="w-3.5 h-3.5 text-neutral-500 mt-0.5 flex-shrink-0" />
+                      {active && (
+                        <motion.span
+                          layoutId="hero-subject-pill"
+                          transition={{ type: 'spring', stiffness: 400, damping: 32 }}
+                          className="absolute inset-0 rounded bg-emerald-500/15 border border-emerald-500/35"
+                        />
                       )}
-                      <span>{log}</span>
-                    </div>
-                  ))}
-
-                  {testsRan && (
-                    <div className="mt-3 p-2 rounded bg-emerald-950/40 border border-emerald-800/80 text-emerald-300 text-[11px] flex items-center gap-2">
-                      <Sparkles className="w-4 h-4 text-emerald-400 flex-shrink-0" />
-                      <span>All unit tests passed. Deliverable branch ready to merge!</span>
-                    </div>
-                  )}
-                </div>
+                      <span className="relative z-10">{subj.label}</span>
+                    </button>
+                  );
+                })}
               </div>
 
-              {/* Bottom Test Stats */}
-              <div className="pt-3 border-t border-neutral-800/80 flex items-center justify-between text-[10px] text-neutral-400 font-mono">
-                <span>Coverage: 98.4%</span>
-                <span className="text-emerald-400">Deterministic Sandbox</span>
-                <span>Latency: 38ms</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Video Mockup Tab */}
-      {activeTab === 'video' && (
-        <div className="relative h-[380px] sm:h-[420px] bg-neutral-950 flex flex-col justify-between p-4 overflow-hidden">
-          {/* Top Video Header */}
-          <div className="flex items-center justify-between z-10">
-            <div className="flex items-center gap-2">
-              <span className="px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider bg-rose-600 text-white">
-                LIVE LECTURE PREVIEW
-              </span>
-              <span className="text-xs text-neutral-300 font-medium">
-                Lesson 04: Redis Cluster Consensus & Token Bucket Rate Limiting
-              </span>
-            </div>
-            <span className="text-xs text-neutral-400 font-mono">1080p 60fps</span>
-          </div>
-
-          {/* Video Center Stage Preview */}
-          <div className="absolute inset-0 flex items-center justify-center">
-            <div className="relative w-full h-full opacity-35 bg-[radial-gradient(#10b981_1px,transparent_1px)] [background-size:16px_16px]" />
-            <div className="absolute text-center space-y-3 z-10">
               <button
-                onClick={() => setIsPlaying(!isPlaying)}
-                className="w-14 h-14 rounded-full bg-emerald-500 hover:bg-emerald-400 text-neutral-950 flex items-center justify-center shadow-lg transition-transform hover:scale-105"
+                type="button"
+                onClick={handleCheckAnswer}
+                disabled={isChecking}
+                className="px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 active:translate-y-px text-white text-[11px] font-semibold flex items-center gap-1.5 transition-all shadow-xs cursor-pointer disabled:opacity-60"
               >
-                {isPlaying ? <Pause className="w-6 h-6 fill-neutral-950" /> : <Play className="w-6 h-6 fill-neutral-950 ml-0.5" />}
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                <span>{isChecking ? 'Checking...' : 'Check Understanding'}</span>
               </button>
-              <div className="text-neutral-300 text-xs font-sans">
-                Instructor: <strong className="text-white">Alex Petrov</strong> (Staff Distributed Systems)
-              </div>
-            </div>
-          </div>
-
-          {/* Bottom Player Timeline Scrubber */}
-          <div className="space-y-2 z-10 bg-neutral-900/90 backdrop-blur-md p-3 rounded-lg border border-neutral-800">
-            <div className="flex items-center justify-between text-[11px] font-mono text-neutral-400">
-              <span className="text-emerald-400 font-semibold">18:42</span>
-              <div className="flex items-center gap-2">
-                <span className="text-neutral-500">Chapter 3 of 6:</span>
-                <span className="text-neutral-200">Sliding Window Log Algorithms</span>
-              </div>
-              <span>32:15</span>
             </div>
 
-            {/* Scrubber Progress Bar */}
-            <div className="w-full h-1.5 bg-neutral-800 rounded-full overflow-hidden relative cursor-pointer">
-              <div className="w-[58%] h-full bg-emerald-500 rounded-full" />
-            </div>
-
-            <div className="flex items-center justify-between pt-1 text-[11px] text-neutral-400">
-              <div className="flex items-center gap-3">
-                <button
-                  onClick={() => setIsPlaying(!isPlaying)}
-                  className="hover:text-white transition-colors"
-                >
-                  {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-                </button>
-                <Volume2 className="w-3.5 h-3.5 hover:text-white cursor-pointer" />
-                <span className="text-[10px] px-1.5 py-0.2 rounded bg-neutral-800 border border-neutral-700 text-neutral-300 font-mono">
-                  1.25x
+            {/* Lesson Body */}
+            <div className="p-4 sm:p-5 space-y-3.5 bg-white dark:bg-[#09090b]">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="text-[11px] font-mono uppercase tracking-wider text-emerald-700 dark:text-emerald-400 font-semibold">
+                    {current.courseTitle}
+                  </div>
+                  <h2 className="text-sm sm:text-base font-semibold text-neutral-900 dark:text-neutral-100 mt-0.5 leading-snug">
+                    {current.lessonTitle}
+                  </h2>
+                  <div className="text-[11px] text-neutral-600 dark:text-neutral-400 mt-0.5 tabular-nums">
+                    {current.instructor} • {current.duration} HD Video + Quiz
+                  </div>
+                </div>
+                <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 border border-neutral-200 dark:border-neutral-700 flex-shrink-0">
+                  Module 1 Free
                 </span>
               </div>
 
-              <div className="flex items-center gap-2">
-                <span className="text-[10px] text-neutral-500 hidden sm:inline">Press [Space] to pause</span>
-                <Maximize2 className="w-3.5 h-3.5 hover:text-white cursor-pointer" />
+              {/* Key Takeaways */}
+              <div className="rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#121215] p-3.5 space-y-2">
+                <div className="text-[11px] font-mono uppercase tracking-wider text-neutral-600 dark:text-neutral-400 font-semibold">
+                  Key Takeaways
+                </div>
+                <ul className="space-y-1.5 text-xs text-neutral-700 dark:text-neutral-300 leading-relaxed">
+                  {current.keyPoints.map((pt, i) => (
+                    <li key={i} className="flex items-start gap-2">
+                      <span className="text-emerald-600 dark:text-emerald-400 font-mono text-[11px] tabular-nums mt-0.5 flex-shrink-0">
+                        0{i + 1}.
+                      </span>
+                      <span>{pt}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              {/* Interactive Knowledge Check */}
+              <div className="rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50/70 dark:bg-[#121215] p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-mono font-semibold text-neutral-700 dark:text-neutral-300 flex items-center gap-1.5">
+                    <HelpCircle className="w-3.5 h-3.5 text-emerald-500 flex-shrink-0" />
+                    <span>Interactive Knowledge Check</span>
+                  </span>
+                  {checkedResult !== null && (
+                    <button
+                      type="button"
+                      onClick={() => setCheckedResult(null)}
+                      className="text-[11px] text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-200 flex items-center gap-1 cursor-pointer"
+                    >
+                      <RotateCcw className="w-3 h-3" />
+                      <span>Reset</span>
+                    </button>
+                  )}
+                </div>
+
+                <p className="text-xs font-medium text-neutral-900 dark:text-neutral-100 leading-relaxed">
+                  {current.quizQuestion}
+                </p>
+
+                <div className="space-y-1.5">
+                  {current.quizOptions.map((opt, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => {
+                        setSelectedOption(idx);
+                        setCheckedResult(null);
+                      }}
+                      className={`w-full text-left px-3 py-2 rounded border text-xs transition-colors flex items-center justify-between gap-2 cursor-pointer ${
+                        selectedOption === idx
+                          ? 'border-emerald-500 bg-emerald-500/10 text-neutral-900 dark:text-white font-medium'
+                          : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#09090b] text-neutral-700 dark:text-neutral-300 hover:border-neutral-400 dark:hover:border-neutral-600'
+                      }`}
+                    >
+                      <span>{opt}</span>
+                      {selectedOption === idx && (
+                        <span className="w-2 h-2 rounded-full bg-emerald-500 flex-shrink-0" />
+                      )}
+                    </button>
+                  ))}
+                </div>
+
+                <AnimatePresence>
+                  {checkedResult !== null && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -4 }}
+                      transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                      className={`p-2.5 rounded text-xs font-medium flex items-start gap-2 ${
+                        checkedResult
+                          ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-500/35'
+                          : 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/35'
+                      }`}
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
+                      <div>
+                        <div className="font-semibold">
+                          {checkedResult
+                            ? 'Correct! Knowledge check passed.'
+                            : 'Not quite — try another option and check again.'}
+                        </div>
+                        <div className="text-[11px] opacity-90 mt-0.5 leading-relaxed">
+                          {current.explanation}
+                        </div>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+
+              {/* Compact Quick CLI Strip (Intentional Curriculum Sandbox Link) */}
+              <div className="rounded-lg bg-[#09090b] border border-neutral-800 p-3 font-mono text-[11px] text-neutral-200 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0 overflow-x-auto">
+                    <span className="text-emerald-400 select-none flex-shrink-0">$</span>
+                    <code className="text-neutral-100 whitespace-nowrap">{current.cliCommand}</code>
+                  </div>
+                  <div className="flex items-center gap-1.5 flex-shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setQuickCliRan(true);
+                        runCliCommand(`ndemy syllabus ${current.id}`);
+                      }}
+                      className="px-2 py-0.5 rounded bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-[10px] font-semibold transition-colors cursor-pointer"
+                    >
+                      Run
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('cli')}
+                      className="px-2 py-0.5 rounded bg-neutral-800 hover:bg-neutral-700 text-neutral-300 text-[10px] transition-colors cursor-pointer"
+                    >
+                      Open CLI
+                    </button>
+                  </div>
+                </div>
+                {quickCliRan && (
+                  <div className="text-[11px] text-emerald-400 border-t border-neutral-800 pt-1.5 leading-relaxed break-words">
+                    [OK] Loaded {current.lessonTitle} — 100% ready in interactive sandbox.
+                  </div>
+                )}
               </div>
             </div>
-          </div>
-        </div>
-      )}
 
-      {/* Architecture Spec Tab */}
-      {activeTab === 'architecture' && (
-        <div className="h-[380px] sm:h-[420px] bg-[#09090b] p-4 sm:p-6 flex flex-col justify-between overflow-y-auto">
-          <div className="space-y-3">
-            <div className="flex items-center justify-between border-b border-neutral-800 pb-3">
-              <div>
-                <h4 className="text-xs font-semibold text-white tracking-tight">
-                  High-Throughput Rate Limiting Topology
-                </h4>
-                <p className="text-[11px] text-neutral-400 font-sans mt-0.5">
-                  Production architecture implemented in Module 2 Capstone Deliverable.
-                </p>
+            {/* Bottom Status Bar */}
+            <div className="px-4 py-2 bg-neutral-100 dark:bg-[#121215] border-t border-neutral-200 dark:border-neutral-800 flex items-center justify-between gap-2 text-[11px] font-mono text-neutral-600 dark:text-neutral-400">
+              <span className="flex items-center gap-1.5 truncate">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 flex-shrink-0" />
+                <span className="truncate">Multi-Format: Video • Quiz • PDF</span>
+              </span>
+              <span className="tabular-nums flex-shrink-0">Progress: 68%</span>
+            </div>
+          </motion.div>
+        )}
+
+        {activeTab === 'cli' && (
+          <motion.div
+            key="panel-cli"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            className="flex flex-col bg-[#09090b] text-neutral-100"
+          >
+            {/* Preset Command Strip */}
+            <div className="px-3.5 sm:px-4 py-2.5 bg-[#121215] border-b border-neutral-800 flex items-center justify-between gap-2 flex-wrap">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span className="text-[10px] font-mono uppercase tracking-wider text-neutral-400 mr-1">
+                  Presets:
+                </span>
+                {CLI_PRESETS.map((preset) => (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    onClick={() => runCliCommand(preset.cmd)}
+                    className="px-2 py-1 rounded text-[11px] font-mono bg-neutral-900 hover:bg-neutral-800 text-neutral-200 hover:text-emerald-300 border border-neutral-800 hover:border-emerald-500/40 transition-colors cursor-pointer"
+                  >
+                    {preset.label}
+                  </button>
+                ))}
               </div>
-              <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-emerald-950/80 border border-emerald-800/80 text-emerald-400">
-                Verified RFC 6585
+              <button
+                type="button"
+                onClick={() => setCliHistory(INITIAL_HISTORY)}
+                className="inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-mono text-neutral-400 hover:text-neutral-100 hover:bg-neutral-800 transition-colors cursor-pointer"
+              >
+                <RotateCcw className="w-3 h-3" />
+                <span>Reset</span>
+              </button>
+            </div>
+
+            {/* Scrollable Monospace Terminal Viewport */}
+            <div
+              ref={terminalOutputRef}
+              className="p-4 sm:p-5 font-mono text-[11px] sm:text-xs leading-[1.65] space-y-4 min-h-[280px] max-h-[340px] overflow-y-auto overflow-x-auto tabular-nums"
+            >
+              {cliHistory.length === 0 ? (
+                <div className="text-neutral-500">
+                  Terminal cleared. Click a preset above or type <code className="text-emerald-400">help</code> below.
+                </div>
+              ) : (
+                cliHistory.map((entry) => (
+                  <div key={entry.id} className="space-y-1">
+                    <div className="flex items-start gap-2 text-neutral-100">
+                      <span className="text-emerald-400 select-none flex-shrink-0">$</span>
+                      <span className="font-semibold break-all">{entry.command}</span>
+                    </div>
+                    <div className="pl-4 space-y-0.5">
+                      {entry.lines.map((line, idx) => (
+                        <div
+                          key={idx}
+                          className={`whitespace-pre-wrap break-words ${
+                            line.tone === 'emerald'
+                              ? 'text-emerald-400'
+                              : line.tone === 'amber'
+                              ? 'text-amber-400'
+                              : line.tone === 'muted'
+                              ? 'text-neutral-400'
+                              : 'text-neutral-200'
+                          }`}
+                        >
+                          {line.text}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+
+            {/* Interactive Prompt Form */}
+            <form
+              onSubmit={handleCliSubmit}
+              className="px-3.5 sm:px-4 py-2.5 bg-[#121215] border-t border-neutral-800 flex items-center gap-2 font-mono text-xs"
+            >
+              <span className="text-emerald-400 select-none flex-shrink-0 text-[11px]">
+                ndemy@cli:~$
+              </span>
+              <input
+                type="text"
+                value={cliInput}
+                onChange={(e) => setCliInput(e.target.value)}
+                placeholder="Type help, tracks, syllabus, quiz, cert, or clear..."
+                aria-label="Run Ndemy CLI command"
+                className="flex-1 min-w-0 bg-transparent text-neutral-100 placeholder-neutral-500 text-xs focus:outline-none"
+              />
+              <button
+                type="submit"
+                className="flex-shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-semibold transition-colors cursor-pointer"
+              >
+                <span>Run</span>
+                <CornerDownLeft className="w-3 h-3" />
+              </button>
+            </form>
+          </motion.div>
+        )}
+
+        {activeTab === 'live' && (
+          <motion.div
+            key="panel-live"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            className="p-4 sm:p-5 bg-[#09090b] text-white space-y-4"
+          >
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-rose-500/20 border border-rose-500/40 text-rose-300 text-[10px] font-mono font-semibold uppercase">
+                <span className={`w-1.5 h-1.5 rounded-full bg-rose-500 ${isPlaying ? 'animate-pulse' : ''}`} />
+                LIVE CLASSROOM PREVIEW
+              </span>
+              <span className="text-xs font-mono text-neutral-300 flex items-center gap-1.5 tabular-nums">
+                <Users className="w-3.5 h-3.5 text-emerald-400" />
+                142 learners online • {formatTimer(liveSeconds)}
               </span>
             </div>
 
-            {/* Architecture Flow Diagram */}
-            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 pt-3">
-              <div className="p-3 rounded-lg border border-neutral-800 bg-neutral-900/60 space-y-1">
-                <div className="text-[10px] text-neutral-500 uppercase font-mono">Node 01</div>
-                <div className="text-xs font-semibold text-neutral-200">Edge Gateway</div>
-                <div className="text-[10px] text-neutral-400">Cloudflare Workers</div>
-                <div className="text-[10px] font-mono text-emerald-400 pt-1">Latency: 2ms</div>
+            <div className="rounded-lg bg-[#121215] border border-neutral-800 p-4 sm:p-5 flex flex-col justify-between gap-5 min-h-[240px]">
+              <div className="flex items-center justify-between gap-2 text-[11px] text-neutral-400 font-mono">
+                <span>Cohort Session #04 • Interactive Q&amp;A</span>
+                <span className="tabular-nums text-emerald-400">
+                  {isPlaying ? 'Streaming 1080p' : 'Paused'}
+                </span>
               </div>
 
-              <div className="p-3 rounded-lg border border-neutral-800 bg-neutral-900/60 space-y-1">
-                <div className="text-[10px] text-neutral-500 uppercase font-mono">Node 02</div>
-                <div className="text-xs font-semibold text-neutral-200">Sliding Window</div>
-                <div className="text-[10px] text-neutral-400">Upstash Redis Cluster</div>
-                <div className="text-[10px] font-mono text-emerald-400 pt-1">ZSET Atomic Pipeline</div>
+              <div className="space-y-3 text-center max-w-md mx-auto">
+                <button
+                  type="button"
+                  onClick={() => setIsPlaying(!isPlaying)}
+                  aria-label={isPlaying ? 'Pause live preview' : 'Play live preview'}
+                  className="w-12 h-12 rounded-full bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/50 flex items-center justify-center mx-auto text-emerald-400 hover:text-emerald-300 transition-colors cursor-pointer"
+                >
+                  {isPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5 ml-0.5" />}
+                </button>
+                <div className="text-sm font-semibold text-white leading-snug">
+                  Weekly Live Workshop: Building Your 2026 Career &amp; Skill Roadmap
+                </div>
+                <div className="text-xs text-neutral-400 leading-relaxed">
+                  Live instructor feedback, real-time polls, and breakout study groups.
+                </div>
               </div>
 
-              <div className="p-3 rounded-lg border border-neutral-800 bg-neutral-900/60 space-y-1">
-                <div className="text-[10px] text-neutral-500 uppercase font-mono">Node 03</div>
-                <div className="text-xs font-semibold text-neutral-200">Application Core</div>
-                <div className="text-[10px] text-neutral-400">Next.js 15 App Router</div>
-                <div className="text-[10px] font-mono text-emerald-400 pt-1">Streaming RSC</div>
-              </div>
-
-              <div className="p-3 rounded-lg border border-neutral-800 bg-neutral-900/60 space-y-1">
-                <div className="text-[10px] text-neutral-500 uppercase font-mono">Node 04</div>
-                <div className="text-xs font-semibold text-neutral-200">Persistence Store</div>
-                <div className="text-[10px] text-neutral-400">PostgreSQL (Supabase)</div>
-                <div className="text-[10px] font-mono text-emerald-400 pt-1">WAL Partitioning</div>
+              <div className="flex items-center justify-between gap-2 flex-wrap text-[11px] font-mono text-neutral-400 pt-3 border-t border-neutral-800">
+                <span>Next Session: Thu 7:00 PM EST</span>
+                <Link
+                  href="/live-classes"
+                  className="inline-flex items-center gap-1 text-emerald-400 hover:text-emerald-300 font-semibold transition-colors"
+                >
+                  <span>Reserve Live Seat</span>
+                  <ArrowUpRight className="w-3.5 h-3.5" />
+                </Link>
               </div>
             </div>
-          </div>
+          </motion.div>
+        )}
 
-          <div className="p-3 rounded-md bg-neutral-900/80 border border-neutral-800 text-[11px] text-neutral-400 flex items-center justify-between">
-            <span className="font-sans">
-              All students write this exact distributed rate limiter against an integration test suite.
-            </span>
-            <span className="text-emerald-400 font-mono font-semibold">100% Hands-On</span>
-          </div>
-        </div>
-      )}
+        {activeTab === 'guide' && (
+          <motion.div
+            key="panel-guide"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            className="p-4 sm:p-5 bg-white dark:bg-[#09090b] space-y-4"
+          >
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <div className="text-[11px] font-mono uppercase tracking-wider text-emerald-700 dark:text-emerald-400 font-semibold">
+                  Downloadable Course Resources
+                </div>
+                <h2 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100 mt-0.5">
+                  Included Study Guides, Workbooks &amp; Certificates
+                </h2>
+              </div>
+              <Award className="w-5 h-5 text-amber-500 flex-shrink-0" />
+            </div>
+
+            <div className="space-y-2">
+              {STUDY_GUIDES.map((file) => {
+                const isDone = Boolean(downloadedFiles[file.name]);
+                return (
+                  <div
+                    key={file.name}
+                    className="p-3 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#121215] flex items-center justify-between gap-3"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <FileText className="w-4 h-4 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
+                      <div className="min-w-0">
+                        <div className="text-xs font-medium text-neutral-900 dark:text-neutral-100 truncate">
+                          {file.name}
+                        </div>
+                        <div className="text-[10px] font-mono text-neutral-500 tabular-nums">
+                          {file.type} • {file.size}
+                        </div>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleDownloadGuide(file)}
+                      className={`flex-shrink-0 px-2.5 py-1.5 rounded text-[11px] font-medium flex items-center gap-1.5 transition-colors cursor-pointer ${
+                        isDone
+                          ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/35'
+                          : 'bg-neutral-200/80 dark:bg-neutral-800 hover:bg-neutral-300 dark:hover:bg-neutral-700 text-neutral-800 dark:text-neutral-200'
+                      }`}
+                    >
+                      {isDone ? (
+                        <>
+                          <Check className="w-3 h-3" />
+                          <span>Saved</span>
+                        </>
+                      ) : (
+                        <>
+                          <Download className="w-3 h-3" />
+                          <span>Download</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="pt-2 border-t border-neutral-200 dark:border-neutral-800 flex items-center justify-between text-[11px] font-mono text-neutral-500">
+              <span>All workbooks unlocked with Free Starter</span>
+              <Link
+                href="/courses"
+                className="text-emerald-700 dark:text-emerald-400 hover:underline font-semibold"
+              >
+                Browse Library &rarr;
+              </Link>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

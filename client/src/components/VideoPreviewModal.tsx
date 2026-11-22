@@ -21,17 +21,23 @@ function getYouTubeId(url: string) {
 
 export default function VideoPreviewModal({ course, isOpen, onClose }: VideoPreviewModalProps) {
   const [activeLesson, setActiveLesson] = useState<Lesson | null>(null);
+  const [videoError, setVideoError] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
 
   const previewLessons = course?.lessons?.filter(l => l.isFreePreview || l.type === 'video') || [];
 
   useEffect(() => {
+    setVideoError(false);
     if (course && previewLessons.length > 0) {
       setActiveLesson(previewLessons[0]);
     } else {
       setActiveLesson(null);
     }
   }, [course]);
+
+  useEffect(() => {
+    setVideoError(false);
+  }, [activeLesson?.id]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -68,10 +74,13 @@ export default function VideoPreviewModal({ course, isOpen, onClose }: VideoPrev
 
         {/* Modal Dialog Shell */}
         <motion.div
-          initial={{ opacity: 0, scale: 0.98 }}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: 0.98 }}
-          transition={{ duration: 0.18, ease: 'easeOut' }}
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Preview ${course.title || course.courseTitle}`}
+          initial={{ opacity: 0, scale: 0.98, y: 8 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          exit={{ opacity: 0, scale: 0.98, y: 6 }}
+          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
           className="relative w-full max-w-4xl bg-white dark:bg-[#121215] border border-neutral-200 dark:border-neutral-800 rounded-xl overflow-hidden z-10 flex flex-col max-h-[90vh]"
         >
           {/* Header Bar */}
@@ -106,20 +115,38 @@ export default function VideoPreviewModal({ course, isOpen, onClose }: VideoPrev
                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                     allowFullScreen
                   />
-                ) : currentVideoUrl ? (
+                ) : currentVideoUrl && !videoError ? (
                   <video
                     ref={videoRef}
                     key={currentVideoUrl}
                     src={currentVideoUrl}
                     controls
-                    autoPlay
                     playsInline
+                    poster={course.thumbnailUrl || course.courseThumbnail}
+                    onError={() => setVideoError(true)}
                     className="w-full h-full object-contain"
                   />
                 ) : (
-                  <div className="w-full h-full flex flex-col items-center justify-center p-8 text-center text-neutral-400">
-                    <Play className="w-8 h-8 text-neutral-500 mb-2 opacity-60" />
-                    <p className="text-xs font-medium">Video trailer preview is ready to load.</p>
+                  <div className="w-full h-full flex flex-col items-center justify-center p-8 text-center text-neutral-300 bg-neutral-950 space-y-3">
+                    <div className="w-12 h-12 rounded-full bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center">
+                      <Play className="w-5 h-5 text-emerald-400 ml-0.5" />
+                    </div>
+                    <div className="space-y-1 max-w-sm">
+                      <p className="text-sm font-semibold text-white">
+                        {activeLesson?.title || course.title}
+                      </p>
+                      <p className="text-xs text-neutral-400">
+                        Open the full interactive course workspace to inspect slides, study guides, and lesson modules.
+                      </p>
+                    </div>
+                    <Link
+                      href={`/courses/${courseSlug}`}
+                      onClick={onClose}
+                      className="btn-primary text-xs bg-emerald-500 hover:bg-emerald-400 text-neutral-950 border-emerald-500"
+                    >
+                      <span>Open Full Lesson</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </Link>
                   </div>
                 )}
               </div>
