@@ -1,4 +1,14 @@
-import { Controller, Post, Get, Body, Req, UseGuards, Query, Headers, BadRequestException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  Headers,
+  Post,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import { PurchaseService } from './purchase.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -10,8 +20,11 @@ export class PurchaseController {
 
   @Post()
   @UseGuards(JwtAuthGuard)
-  async checkout(@Req() req: any, @Body() body: { courseId: string; amount: number }) {
-    return this.purchaseService.createCheckoutSession(req.user.sub, body.courseId, body.amount);
+  async checkout(@Req() req: any, @Body() body: { courseId: string }) {
+    if (!body?.courseId) {
+      throw new BadRequestException('courseId is required');
+    }
+    return this.purchaseService.createCheckoutSession(req.user.sub, String(body.courseId));
   }
 
   @Post('webhook')
@@ -19,7 +32,7 @@ export class PurchaseController {
     if (!signature) {
       throw new BadRequestException('Missing stripe-signature header');
     }
-    const rawBody = req.rawBody;
+    const rawBody = req.rawBody || (Buffer.isBuffer(req.body) ? req.body : undefined);
     if (!rawBody) {
       throw new BadRequestException('Raw request body is empty');
     }

@@ -23,8 +23,6 @@ import { AppController } from './app.controller';
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => {
-        const pass = configService.get('DB_PASSWORD');
-        console.log('DEBUG DB_PASSWORD TYPE:', typeof pass, 'VALUE:', JSON.stringify(pass));
         const url = configService.get<string>('DATABASE_URL');
         if (url) {
           return {

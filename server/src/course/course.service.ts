@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, In } from 'typeorm';
 import { Course, Lesson, Rating } from '../entities/course.entity';
@@ -92,7 +92,10 @@ export class CourseService {
   }
 
   async findOne(id: number | string) {
-    const numId = typeof id === 'string' ? parseInt(id) : id;
+    const numId = typeof id === 'string' ? Number(id) : id;
+    if (!Number.isInteger(numId) || numId <= 0) {
+      throw new BadRequestException('Invalid course ID');
+    }
     const course = await this.courseRepo.findOne({ where: { id: numId } });
     if (!course) throw new NotFoundException(`Course ${id} not found`);
     return this.enrichCourse(course);

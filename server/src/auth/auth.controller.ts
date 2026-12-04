@@ -6,17 +6,17 @@ export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   @Post('google')
-  async googleLogin(@Body() body: { googleId: string; email: string; name: string; imageUrl: string; role?: string }) {
+  async googleLogin(@Body() body: { idToken?: string; credential?: string }) {
     return this.authService.googleLogin(body);
   }
 
   @Post('login')
-  async emailLogin(@Body() body: { email: string; password?: string }) {
+  async emailLogin(@Body() body: { email: string; password: string }) {
     return this.authService.emailLogin(body);
   }
 
   @Post('register')
-  async emailRegister(@Body() body: { email: string; name: string; password?: string; role?: string }) {
+  async emailRegister(@Body() body: { email: string; name: string; password: string }) {
     return this.authService.emailRegister(body);
   }
 }

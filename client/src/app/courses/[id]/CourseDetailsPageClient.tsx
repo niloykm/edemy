@@ -234,7 +234,6 @@ export default function CourseDetailsPageClient({
       if (hasRemoteApi) {
         const res = await api.post('/purchases', {
           courseId,
-          amount: Number(course.price ?? course.coursePrice ?? 99),
         });
         if (res.data && res.data.url) {
           window.location.href = res.data.url;

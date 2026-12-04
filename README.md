@@ -1,164 +1,130 @@
-# Edemy 🎓 - Learning Management System
+# Ndemy — Full-Stack Learning Management System
 
-Edemy is a full-stack Learning Management System (LMS) designed to facilitate online education. Educators can create and manage courses with multiple chapters and lectures, while students can enroll, track their progress, and rate courses.
+Ndemy is a full-stack Learning Management System (LMS) supporting self-paced video courses, audio deep-dives, downloadable study guides, interactive knowledge checks, live online sessions, and in-person workshops across multiple disciplines.
 
-**Live Website:** [https://ndemy-frontend.vercel.app/](https://ndemy-frontend.vercel.app/)
+- **Live Frontend:** [https://ndemy-frontend.vercel.app/](https://ndemy-frontend.vercel.app/)
+- **Live Backend API:** [https://lms-backend-chi-orcin.vercel.app/](https://lms-backend-chi-orcin.vercel.app/)
+- **Repository:** [https://github.com/niloykm/edemy](https://github.com/niloykm/edemy)
 
-## Features ✨
+## Architecture
 
-* **User Authentication:** Secure authentication with Clerk, supporting both student and educator roles.
-* **Course Creation:** Educators can create courses with rich text descriptions (using Quill) and integrate YouTube videos.
-* **Course Enrollment & Payment:** Students can enroll in courses and make payments via Stripe.
-* **Progress Tracking:** Students can track their progress through enrolled courses.
-* **Course Rating System:** Students can rate and review courses.
-* **Educator Dashboard:** Educators have access to a dashboard displaying earnings and student analytics.
-* **Rich Text Editing:** Quill integration for rich text course content.
-* **Image Storage:** Cloudinary integration for image uploads.
+This monorepo is organized into three applications:
 
-## Screenshots/Demo 🖼️
+- **`client/`** — Learner, Instructor, and Parent web app built with **Next.js 14 (App Router)**, **React 18**, **TypeScript 5**, **Tailwind CSS 3.4**, **Framer Motion**, and **Lucide Icons**.
+- **`admin/`** — Dedicated Administration portal built with **Next.js 14 (App Router)**, **TypeScript 5**, **Tailwind CSS 3.4**, and **Axios** for managing users, course blueprints, lessons, and purchases.
+- **`server/`** — Modular REST API built with **NestJS 10**, **TypeORM**, and **PostgreSQL** (`@vercel/node` serverless entrypoint at `server/api/index.js`).
 
-* **Homepage:** (Placeholder for screenshot)
-* **Course Creation:** (Placeholder for screenshot)
-* **Student Dashboard:** (Placeholder for screenshot)
-* **Educator Dashboard:** (Placeholder for screenshot)
+## Key Features
 
-[Link to Demo Video (if available)]
+- **Authentication & RBAC:**
+  - Email/password registration and login with `bcryptjs` password hashing and JWT bearer authentication.
+  - Server-side Google ID token verification via `google-auth-library` (`GOOGLE_CLIENT_ID`).
+  - Role-based access control (`student`, `teacher`, `parent`, `admin`) enforced across controllers via `JwtAuthGuard` and `RolesGuard`.
+- **Multi-Format Course Catalog & Lesson Studio:**
+  - Courses support video classes, audio deep-dives, PDFs, engineering docs, external web links, live Google Meet sessions, and in-person workshop schedules.
+  - Batch-loaded TypeORM queries for courses, lessons, and ratings.
+- **Lesson-Completion Tracking & Portals:**
+  - Per-lesson progress persisted in PostgreSQL (`progress` table) with automatic course completion calculation.
+  - Dedicated dashboards for students, tutors/instructors, parents (linked student progress & purchases), and admins.
+- **Payments & Media:**
+  - Server-derived Stripe Checkout pricing from PostgreSQL course prices and discounts, with raw-body webhook signature verification (`POST /api/purchases/webhook`).
+  - Cloudinary media upload integration for course images and lesson videos.
 
-## Tech Stack 💻
+## Installation and Local Setup
 
-* **Frontend:**
-    * React [![React Badge](https://img.shields.io/badge/react-%2320232a.svg?style=for-the-badge&logo=react&logoColor=%2361DAFB)](https://reactjs.org/)
-    * Vite [![Vite Badge](https://img.shields.io/badge/vite-%23646CFF.svg?style=for-the-badge&logo=vite&logoColor=white)](https://vitejs.dev/)
-    * Tailwind CSS [![Tailwind CSS Badge](https://img.shields.io/badge/tailwindcss-%2338B2AC.svg?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
-    * React Router DOM [![React Router Badge](https://img.shields.io/badge/React_Router-CA4245?style=for-the-badge&logo=react-router&logoColor=white)](https://reactrouter.com/)
-    * Clerk [![Clerk Badge](https://img.shields.io/badge/clerk-6D758D?style=for-the-badge&logo=clerk&logoColor=white)](https://clerk.com/)
-    * Quill [![Quill Badge](https://img.shields.io/badge/Quill-00BFA5?style=for-the-badge&logo=quill&logoColor=white)](https://quilljs.com/)
-* **Backend:**
-    * Node.js [![NodeJS Badge](https://img.shields.io/badge/node.js-6DA55F?style=for-the-badge&logo=node.js&logoColor=white)](https://nodejs.org/)
-    * Express.js [![Express Badge](https://img.shields.io/badge/express.js-%23404d59.svg?style=for-the-badge&logo=express&logoColor=%2361DAFB)](https://expressjs.com/)
-    * MongoDB [![MongoDB Badge](https://img.shields.io/badge/MongoDB-%234ea94b.svg?style=for-the-badge&logo=mongodb&logoColor=white)](https://www.mongodb.com/)
-    * Mongoose [![Mongoose Badge](https://img.shields.io/badge/Mongoose-880000?style=for-the-badge&logo=mongoose&logoColor=white)](https://mongoosejs.com/)
-    * Cloudinary [![Cloudinary Badge](https://img.shields.io/badge/Cloudinary-2E8B57?style=for-the-badge&logo=cloudinary&logoColor=white)](https://cloudinary.com/)
-    * Stripe [![Stripe Badge](https://img.shields.io/badge/stripe-6772E5?style=for-the-badge&logo=stripe&logoColor=white)](https://stripe.com/)
+1. **Clone the repository:**
 
-## Installation and Setup 🛠️
+   ```bash
+   git clone https://github.com/niloykm/edemy.git
+   cd edemy
+   ```
 
-1.  **Clone the repository:**
+2. **Install dependencies:**
 
-    ```bash
-    git clone [https://github.com/niloydiu/edemy.git](https://github.com/niloydiu/edemy.git)
-    cd edemy
-    ```
+   ```bash
+   cd server && npm install
+   cd ../client && npm install
+   cd ../admin && npm install
+   ```
 
-2.  **Install dependencies:**
+3. **Configure environment variables:**
 
-    * **Frontend:**
+   Create `.env` in `server/` (see `server/.env.example`) and `.env.local` in `client/` and `admin/` as needed.
 
-        ```bash
-        cd client
-        npm install
-        ```
+4. **Start the development servers:**
 
-    * **Backend:**
+   ```bash
+   # Terminal 1 — NestJS API (default port 5000)
+   cd server && npm run dev
 
-        ```bash
-        cd server
-        npm install
-        ```
+   # Terminal 2 — Student/Instructor/Parent Next.js Client (port 3000)
+   cd client && npm run dev
 
-3.  **Set up environment variables:**
+   # Terminal 3 — Admin Next.js Portal (port 3001)
+   cd admin && npm run dev
+   ```
 
-    * Create `.env` files in both the `client` and `server` directories.
-    * Add the required environment variables (see below).
+## Environment Variables
 
-4.  **Start the development servers:**
+### Server (`server/.env`)
 
-    * **Frontend:**
+```env
+DATABASE_URL=postgresql://postgres:password@localhost:5432/edemy
+JWT_SECRET=replace_with_a_long_random_secret
+GOOGLE_CLIENT_ID=your_google_oauth_client_id.apps.googleusercontent.com
+CORS_ORIGINS=https://ndemy-frontend.vercel.app,http://localhost:3000,http://localhost:3001
+FRONTEND_URL=http://localhost:3000
+ADMIN_URL=http://localhost:3001
+STRIPE_SECRET_KEY=sk_test_your_stripe_secret_key
+STRIPE_WEBHOOK_SECRET=whsec_your_stripe_webhook_secret
+CLOUDINARY_CLOUD_NAME=your_cloudinary_cloud_name
+CLOUDINARY_API_KEY=your_cloudinary_api_key
+CLOUDINARY_API_SECRET=your_cloudinary_api_secret
+PORT=5000
+NODE_ENV=development
+```
 
-        ```bash
-        cd client
-        npm run dev
-        ```
+### Client (`client/.env.local`) & Admin (`admin/.env.local`)
 
-    * **Backend:**
+```env
+# Client
+NEXT_PUBLIC_API_URL=http://localhost:5000/api
+NEXT_PUBLIC_ADMIN_URL=http://localhost:3001
 
-        ```bash
-        cd server
-        npm run dev
-        ```
+# Admin
+NEXT_PUBLIC_API_URL=http://localhost:5000/api
+```
 
-## Environment Variables ⚙️
+## Core API Endpoints
 
-* **Client (.env):**
+- **Auth (`/api/auth`):**
+  - `POST /api/auth/register` — Register a student account (`bcrypt` hashed password)
+  - `POST /api/auth/login` — Authenticate with email & password
+  - `POST /api/auth/google` — Verify Google ID token server-side and issue JWT
+- **Users (`/api/users`):**
+  - `GET /api/users/profile` / `PUT /api/users/profile` — Read or update authenticated user profile
+  - `GET /api/users` / `PUT /api/users/:id` / `DELETE /api/users/:id` — Owner/Admin-guarded user operations
+  - `POST /api/users/wishlist` — Toggle course wishlist
+  - `GET /api/users/parent/students` / `POST /api/users/link-student` — Parent-student linking
+- **Courses (`/api/courses`):**
+  - `GET /api/courses` / `GET /api/courses/:id` — List and inspect published courses, lessons, and ratings
+  - `POST /api/courses` / `PUT /api/courses/:id` / `DELETE /api/courses/:id` — Tutor/Admin course management
+  - `POST /api/courses/:id/enroll` / `POST /api/courses/:id/rate` — Enrollment & ratings
+  - `GET /api/courses/:id/progress` / `POST /api/courses/:id/progress` — Lesson-completion tracking
+  - `GET /api/courses/tutor/schedule` / `GET /api/courses/tutor/analytics` — Instructor schedule & analytics
+- **Purchases (`/api/purchases`):**
+  - `POST /api/purchases` — Create Stripe Checkout session using server-derived DB pricing (or enroll directly for free courses)
+  - `POST /api/purchases/webhook` — Stripe webhook handler (raw body verified)
+  - `GET /api/purchases` / `GET /api/purchases/all` — User, parent, and admin purchase records
+- **Chat & Uploads:**
+  - `POST /api/chat` / `GET /api/chat/history` / `GET /api/chat/contacts`
+  - `POST /api/upload/image` / `POST /api/upload/video`
 
-    ```
-    VITE_API_BASE_URL=http://localhost:5000/api
-    VITE_CLERK_PUBLISHABLE_KEY=your_clerk_publishable_key
-    VITE_STRIPE_PUBLISHABLE_KEY=your_stripe_publishable_key
-    ```
+## Deployment
 
-* **Server (.env):**
+- **`client/` & `admin/`:** Deployed to Vercel as Next.js 14 projects (`vercel.json`).
+- **`server/`:** Compiled with `npm run build` (`nest build`) and served via `server/api/index.js` on Vercel (`@vercel/node`). Set `DATABASE_URL`, `JWT_SECRET`, `CORS_ORIGINS`, `FRONTEND_URL`, `GOOGLE_CLIENT_ID`, and `STRIPE_*` in the Vercel project environment variables.
 
-    ```
-    PORT=5000
-    MONGODB_URI=your_mongodb_uri
-    CLERK_SECRET_KEY=your_clerk_secret_key
-    CLOUDINARY_CLOUD_NAME=your_cloudinary_cloud_name
-    CLOUDINARY_API_KEY=your_cloudinary_api_key
-    CLOUDINARY_API_SECRET=your_cloudinary_api_secret
-    STRIPE_SECRET_KEY=your_stripe_secret_key
-    ```
+## License
 
-## Usage Instructions 🚀
-
-* **Students:**
-    * Register or log in using Clerk.
-    * Browse available courses.
-    * Enroll in courses and make payments.
-    * Track your progress and rate courses.
-* **Educators:**
-    * Register or log in using Clerk.
-    * Create new courses with chapters and lectures.
-    * Manage course content and track student progress.
-    * View earnings and student analytics on the dashboard.
-
-## API Endpoints 📄
-
-* **Users:**
-    * `POST /api/users`: Create a new user.
-    * `GET /api/users/:userId`: Get user details.
-* **Courses:**
-    * `POST /api/courses`: Create a new course.
-    * `GET /api/courses`: Get all courses.
-    * `GET /api/courses/:courseId`: Get a specific course.
-    * `PUT /api/courses/:courseId`: Update a course.
-    * `DELETE /api/courses/:courseId`: Delete a course.
-* **Purchases:**
-    * `POST /api/purchases`: Create a new purchase.
-    * `GET /api/purchases/:userId`: Get purchases for a user.
-* **Course Progress:**
-    * `POST /api/course-progress`: Create course progress.
-    * `GET /api/course-progress/:userId/:courseId`: Get course progress.
-* **Stripe:**
-    * `POST /api/create-payment-intent`: Create payment intent.
-
-## Deployment Instructions 🚀
-
-1.  **Frontend:**
-    * Build the React application: `npm run build` in the `client` directory.
-    * Deploy the `dist` folder to a hosting service like Vercel, Netlify, or AWS S3.
-
-2.  **Backend:**
-    * Deploy the Node.js application to a hosting service like Heroku, AWS EC2, or Google Cloud App Engine.
-    * Set the environment variables on the hosting platform.
-    * Ensure MongoDB is accessible from the deployed backend.
-
-## Credits/Acknowledgments 🙏
-
-* Built with React, Express.js, MongoDB, Clerk, Cloudinary, and Stripe.
-* Thanks to the open-source community for the libraries and tools used in this project.
-* Special thanks to [Add specific names or resources].
-
-## License 📄
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+This project is licensed under the MIT License — see [LICENSE](LICENSE) for details.

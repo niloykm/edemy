@@ -74,7 +74,7 @@ const cardVariants = {
 };
 
 export default function AdminDashboard() {
-  const { api, user } = useAuth();
+  const { api, user, loading: authLoading } = useAuth();
   const router = useRouter();
   
   const [activeTab, setActiveTab] = useState<'users' | 'courses' | 'purchases'>('users');
@@ -150,6 +150,7 @@ export default function AdminDashboard() {
   };
 
   useEffect(() => {
+    if (authLoading) return;
     if (user) {
       if (user.role !== 'admin') {
         router.push('/');
@@ -159,7 +160,7 @@ export default function AdminDashboard() {
     } else {
       router.push('/');
     }
-  }, [user]);
+  }, [user, authLoading]);
 
   // User Operations
   const handleEditUser = (u: any) => {
@@ -171,7 +172,7 @@ export default function AdminDashboard() {
     e.preventDefault();
     setErrorMsg('');
     try {
-      await api.put(`/users/${editingUser._id}`, { role: userRole });
+      await api.put(`/users/${editingUser._id || editingUser.id}`, { role: userRole });
       setEditingUser(null);
       await loadAllData();
     } catch (err: any) {
@@ -195,6 +196,7 @@ export default function AdminDashboard() {
   // Course Operations
   const handleAddCourseClick = () => {
     setErrorMsg('');
+    setEditingCourse({ _id: 'new' });
 
     setCourseTitle('');
     setCourseDescription('');
