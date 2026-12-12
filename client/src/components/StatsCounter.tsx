@@ -40,45 +40,39 @@ const METRICS: MetricItem[] = [
 ];
 
 const SUBJECT_ECOSYSTEM = [
-  { name: 'Business & Finance', category: 'Strategy & Modeling', href: '/courses?category=Business+%26+Finance' },
-  { name: 'Data & AI', category: 'Analytics & LLMs', href: '/courses?category=Artificial+Intelligence' },
-  { name: 'Design & Creative', category: 'UI/UX & Storytelling', href: '/courses?category=Design+%26+Creative' },
-  { name: 'Software & Tech', category: 'Web & Cloud', href: '/courses?category=Web+Development' },
-  { name: 'Marketing & Growth', category: 'Brand & SEO', href: '/courses?category=Marketing+%26+Growth' },
-  { name: 'Languages', category: 'Fluency & Writing', href: '/courses?category=Languages' },
-  { name: 'Science & Math', category: 'Calculus & Physics', href: '/courses?category=Science+%26+Humanities' },
-  { name: 'Leadership', category: 'Management & Speaking', href: '/courses?category=Personal+Growth' },
-  { name: 'Photography', category: 'Visual Arts & Video', href: '/courses?search=Photography' },
-  { name: 'Personal Growth', category: 'Focus & Habits', href: '/courses?category=Personal+Growth' },
+  { name: 'Business & Finance', href: '/courses?category=Business+%26+Finance' },
+  { name: 'Data & AI', href: '/courses?category=Artificial+Intelligence' },
+  { name: 'Design & Creative', href: '/courses?category=Design+%26+Creative' },
+  { name: 'Software & Tech', href: '/courses?category=Web+Development' },
+  { name: 'Marketing & Growth', href: '/courses?category=Marketing+%26+Growth' },
+  { name: 'Languages', href: '/courses?category=Languages' },
+  { name: 'Science & Math', href: '/courses?category=Science+%26+Humanities' },
+  { name: 'Leadership', href: '/courses?category=Personal+Growth' },
+  { name: 'Photography', href: '/courses?search=Photography' },
+  { name: 'Personal Growth', href: '/courses?category=Personal+Growth' },
 ];
 
 export default function StatsCounter() {
   return (
-    <section className="border-y border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#0c0c0e] py-12 transition-colors">
+    <section className="border-y border-[#E7E5E0] dark:border-[#242933] bg-white dark:bg-[#14171D] py-16 sm:py-20 transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Quantitative KPI Matrix */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8 mb-12">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-10 mb-14">
           {METRICS.map((metric, idx) => {
             const Icon = metric.icon;
             return (
               <ScrollReveal
                 key={metric.label}
-                delay={idx * 0.06}
-                className="relative pl-5 border-l-2 border-emerald-500/80 dark:border-emerald-500/70 py-1"
+                delay={idx * 0.03}
+                className="relative pl-5 border-l-2 border-[#1D4ED8]/75 dark:border-[#3B82F6]/75 py-1"
               >
-                <div className="flex items-center gap-2 mb-1">
-                  <Icon className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                  <span className="text-[11px] font-mono uppercase tracking-wider text-neutral-600 dark:text-neutral-400 font-semibold tabular-nums">
-                    Metric 0{idx + 1}
-                  </span>
+                <div className="flex items-center gap-2 mb-1.5 text-[#1D4ED8] dark:text-[#60A5FA]">
+                  <Icon className="w-4 h-4" />
+                  <span className="text-xs font-medium">{metric.label}</span>
                 </div>
-                <div className="text-3xl sm:text-4xl font-bold font-mono tracking-tight text-neutral-900 dark:text-neutral-100 tabular-nums">
+                <div className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#111318] dark:text-[#F4F5F7] tabular-nums">
                   {metric.value}
                 </div>
-                <div className="text-sm font-semibold text-neutral-800 dark:text-neutral-200 mt-1">
-                  {metric.label}
-                </div>
-                <div className="text-xs text-neutral-600 dark:text-neutral-400 mt-0.5">
+                <div className="text-sm text-[#4B5563] dark:text-[#9CA3AF] mt-1.5 leading-relaxed">
                   {metric.detail}
                 </div>
               </ScrollReveal>
@@ -86,29 +80,20 @@ export default function StatsCounter() {
           })}
         </div>
 
-        {/* Popular Learning Subjects Bar */}
-        <div className="pt-8 border-t border-neutral-200 dark:border-neutral-800/80">
+        <div className="pt-8 border-t border-[#E7E5E0] dark:border-[#242933]">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="flex items-center gap-2 flex-shrink-0">
-              <span className="w-2 h-2 rounded-full bg-emerald-500" />
-              <span className="text-xs font-mono uppercase tracking-wider text-neutral-600 dark:text-neutral-400 font-medium">
-                Popular Subjects &amp; Disciplines:
-              </span>
-            </div>
+            <span className="text-xs font-medium text-[#4B5563] dark:text-[#9CA3AF] flex-shrink-0">
+              Popular subjects &amp; disciplines
+            </span>
 
-            <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
+            <div className="flex flex-wrap items-center gap-2">
               {SUBJECT_ECOSYSTEM.map((subject) => (
                 <Link
                   key={subject.name}
                   href={subject.href}
-                  className="group inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#18181b] hover:border-emerald-500/60 dark:hover:border-emerald-500/50 transition-colors"
+                  className="px-3 py-1.5 rounded-full border border-[#E7E5E0] dark:border-[#242933] bg-[#FAF9F6] dark:bg-[#0D0F12] text-xs font-medium text-[#111318] dark:text-[#F4F5F7] hover:border-[#1D4ED8] dark:hover:border-[#3B82F6] hover:text-[#1D4ED8] dark:hover:text-[#60A5FA] transition-colors"
                 >
-                  <span className="text-xs font-mono font-medium text-neutral-900 dark:text-neutral-100 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
-                    {subject.name}
-                  </span>
-                  <span className="text-[10px] font-mono text-neutral-500 dark:text-neutral-400 hidden sm:inline">
-                    / {subject.category}
-                  </span>
+                  {subject.name}
                 </Link>
               ))}
             </div>

@@ -16,7 +16,7 @@ export default function StickyEnrollmentBanner({
   useEffect(() => {
     const handleScroll = () => {
       if (isDismissed) return;
-      if (window.scrollY > 380) {
+      if (window.scrollY > 420) {
         setIsVisible(true);
       } else {
         setIsVisible(false);
@@ -36,57 +36,51 @@ export default function StickyEnrollmentBanner({
     <AnimatePresence>
       {isVisible && !isDismissed && (
         <motion.div
-          initial={{ y: 32, opacity: 0 }}
+          initial={{ y: 24, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
-          exit={{ y: 32, opacity: 0 }}
-          transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-          className="fixed bottom-0 left-0 right-0 z-40 p-3 sm:p-4 bg-neutral-900/95 dark:bg-[#121215]/95 backdrop-blur-md border-t border-neutral-700/80 dark:border-neutral-800 text-white shadow-2xl"
+          exit={{ y: 24, opacity: 0 }}
+          transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
+          className="fixed bottom-0 left-0 right-0 z-40 p-3 sm:p-4 bg-white/95 dark:bg-[#14171D]/95 backdrop-blur-md border-t border-[#E7E5E0] dark:border-[#242933] shadow-lg"
         >
           <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-6">
             <div className="flex items-center gap-3 text-center sm:text-left">
-              <div className="w-8 h-8 rounded-full bg-emerald-500/20 border border-emerald-500/40 hidden md:flex items-center justify-center text-emerald-400 flex-shrink-0">
+              <div className="w-9 h-9 rounded-full bg-[#EFF6FF] dark:bg-[#1D4ED8]/20 hidden md:flex items-center justify-center text-[#1D4ED8] dark:text-[#60A5FA] flex-shrink-0">
                 <Sparkles className="w-4 h-4" />
               </div>
               <div>
-                <div className="text-xs sm:text-sm font-semibold tracking-tight text-white flex items-center justify-center sm:justify-start gap-2">
-                  <span>Ready to learn something new? Start Lesson 1 for free.</span>
-                  <span className="hidden lg:inline text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-emerald-500 text-neutral-950 font-bold">
-                    Free Preview
-                  </span>
+                <div className="text-sm font-semibold tracking-tight text-[#111318] dark:text-[#F4F5F7]">
+                  Ready to learn something new? Start Lesson 1 for free.
                 </div>
-                <p className="text-[11px] text-neutral-400 hidden sm:block mt-0.5">
+                <p className="text-xs text-[#4B5563] dark:text-[#9CA3AF] hidden sm:block mt-0.5">
                   No credit card required • Video lessons, study guides &amp; interactive quizzes.
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-2 flex-shrink-0 w-full sm:w-auto justify-center">
+            <div className="flex items-center gap-2.5 flex-shrink-0 w-full sm:w-auto justify-center">
               {onStartFreeLesson ? (
                 <button
                   type="button"
                   onClick={onStartFreeLesson}
-                  className="flex-1 sm:flex-none text-center px-3.5 py-2 rounded-md bg-emerald-500 hover:bg-emerald-400 text-neutral-950 text-xs font-semibold font-mono transition-colors shadow-xs cursor-pointer"
+                  className="btn-primary flex-1 sm:flex-none text-xs px-4 py-2"
                 >
-                  Start Free Lesson 1
+                  Start free lesson 1
                 </button>
               ) : (
                 <Link
                   href="/courses/business-strategy-financial-modeling"
-                  className="flex-1 sm:flex-none text-center px-3.5 py-2 rounded-md bg-emerald-500 hover:bg-emerald-400 text-neutral-950 text-xs font-semibold font-mono transition-colors shadow-xs"
+                  className="btn-primary flex-1 sm:flex-none text-xs px-4 py-2"
                 >
-                  Start Free Lesson 1
+                  Start free lesson 1
                 </Link>
               )}
-              <Link
-                href="/courses"
-                className="flex-1 sm:flex-none text-center px-3 py-2 rounded-md bg-neutral-800 hover:bg-neutral-700 text-neutral-200 text-xs font-medium transition-colors border border-neutral-700"
-              >
-                Browse Courses
+              <Link href="/courses" className="btn-secondary flex-1 sm:flex-none text-xs px-3.5 py-2">
+                Browse courses
               </Link>
               <button
                 type="button"
                 onClick={handleDismiss}
-                className="p-2 rounded text-neutral-400 hover:text-white hover:bg-neutral-800 transition-colors cursor-pointer"
+                className="p-2 rounded-lg text-[#6B7280] hover:text-[#111318] dark:hover:text-[#F4F5F7] hover:bg-[#F3F1EC] dark:hover:bg-[#1D212B] transition-colors cursor-pointer"
                 aria-label="Dismiss banner"
               >
                 <X className="w-4 h-4" />

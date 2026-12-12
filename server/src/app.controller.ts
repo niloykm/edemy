@@ -6,7 +6,16 @@ export class AppController {
   getStatus() {
     return {
       status: 'running',
-      service: 'Edemy API Server',
+      service: 'Ndemy API Server',
+      timestamp: new Date().toISOString(),
+    };
+  }
+
+  @Get('api/health')
+  getHealth() {
+    return {
+      status: 'ok',
+      service: 'Ndemy API Server',
       timestamp: new Date().toISOString(),
     };
   }

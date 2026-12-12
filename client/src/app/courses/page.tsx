@@ -1,15 +1,22 @@
 import React from 'react';
 import CoursesPageClient from './CoursesPageClient';
-import { getCoursesServerSide } from '@/data/coursesService';
+import { getCoursesWithStatusServerSide } from '@/data/coursesService';
 
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: 'Engineering & AI Courses — Ndemy Learning Platform',
-  description: 'Explore production-grade tech courses in AI Agent Engineering, Next.js 15, Distributed Systems, Rust, and Cloud Platforms.',
+  title: 'Course Catalog — Ndemy Learning Platform',
+  description:
+    'Explore expert-led courses across business, design, technology, AI, science, and languages with structured syllabi and interactive lessons.',
 };
 
 export default async function CoursesPage() {
-  const initialCourses = await getCoursesServerSide('all');
-  return <CoursesPageClient initialCourses={initialCourses} />;
+  const { courses, backendStatus, backendMessage } = await getCoursesWithStatusServerSide('all');
+  return (
+    <CoursesPageClient
+      initialCourses={courses}
+      initialBackendStatus={backendStatus}
+      initialBackendMessage={backendMessage}
+    />
+  );
 }

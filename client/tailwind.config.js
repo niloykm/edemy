@@ -9,29 +9,55 @@ module.exports = {
   theme: {
     extend: {
       colors: {
+        canvas: {
+          light: "#FAF9F6",
+          dark: "#0D0F12",
+        },
+        sheet: {
+          light: "#FFFFFF",
+          dark: "#14171D",
+        },
+        ink: {
+          light: "#111318",
+          muted: "#4B5563",
+          dark: "#F4F5F7",
+        },
+        accent: {
+          DEFAULT: "#1D4ED8",
+          hover: "#1E40AF",
+          dark: "#3B82F6",
+        },
         background: {
-          light: "#fafafa",
-          dark: "#09090b",
+          light: "#FAF9F6",
+          dark: "#0D0F12",
         },
         surface: {
-          light: "#ffffff",
-          dark: "#18181b",
+          light: "#FFFFFF",
+          dark: "#14171D",
         },
         border: {
-          light: "#e4e4e7",
-          dark: "#27272a",
+          light: "#E7E5E0",
+          dark: "#242933",
         },
       },
       borderRadius: {
-        DEFAULT: "6px",
-        sm: "4px",
-        md: "6px",
-        lg: "8px",
-        xl: "12px",
+        DEFAULT: "8px",
+        sm: "6px",
+        md: "8px",
+        lg: "12px",
+        xl: "16px",
       },
       fontFamily: {
+        display: [
+          'var(--font-display)',
+          'var(--font-sans)',
+          '-apple-system',
+          'BlinkMacSystemFont',
+          '"Segoe UI"',
+          'sans-serif',
+        ],
         sans: [
-          'Inter',
+          'var(--font-sans)',
           '-apple-system',
           'BlinkMacSystemFont',
           '"Segoe UI"',
@@ -39,7 +65,7 @@ module.exports = {
           'sans-serif',
         ],
         mono: [
-          '"JetBrains Mono"',
+          'var(--font-mono)',
           'ui-monospace',
           'SFMono-Regular',
           'Menlo',
@@ -51,4 +77,4 @@ module.exports = {
     },
   },
   plugins: [],
-}
+};

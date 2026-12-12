@@ -66,11 +66,20 @@ export default function InstructorProfilePage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#fafafa] dark:bg-[#09090b] text-neutral-900 dark:text-neutral-100 flex flex-col justify-center items-center">
+      <div className="min-h-screen bg-[#FAF9F6] dark:bg-[#0D0F12] text-[#111318] dark:text-[#F4F5F7]">
         <Navbar />
-        <span className="text-xs font-semibold text-neutral-500 font-mono animate-pulse uppercase tracking-wider">
-          Loading Instructor Credentials...
-        </span>
+        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 pt-24 space-y-8">
+          <div className="w-32 h-4 bg-[#E7E5E0] dark:bg-[#242933] rounded animate-pulse" />
+          <div className="bg-white dark:bg-[#14171D] border border-[#E7E5E0] dark:border-[#242933] rounded-xl p-6 sm:p-8 flex flex-col sm:flex-row gap-6 items-start">
+            <div className="w-24 h-24 rounded-xl bg-[#F3F1EC] dark:bg-[#1D212B] animate-pulse flex-shrink-0" />
+            <div className="flex-1 space-y-3 w-full">
+              <div className="w-28 h-4 bg-[#E7E5E0] dark:bg-[#242933] rounded animate-pulse" />
+              <div className="w-56 h-6 bg-[#E7E5E0] dark:bg-[#242933] rounded animate-pulse" />
+              <div className="w-40 h-4 bg-[#F3F1EC] dark:bg-[#1D212B] rounded animate-pulse" />
+              <div className="w-full max-w-xl h-12 bg-[#F3F1EC] dark:bg-[#1D212B] rounded animate-pulse" />
+            </div>
+          </div>
+        </main>
       </div>
     );
   }

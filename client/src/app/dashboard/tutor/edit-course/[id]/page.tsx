@@ -4,11 +4,12 @@ import React, { useEffect, useState, useCallback } from 'react';
 import Navbar from '@/components/Navbar';
 import { useAuth } from '@/context/AuthContext';
 import { useRouter, useParams } from 'next/navigation';
+import { getCourseByIdOrSlug } from '@/data/coursesData';
 import { Plus, Upload, Trash, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 
 export default function EditCoursePage() {
-  const { api, user } = useAuth();
+  const { api, user, hasRemoteApi } = useAuth();
   const router = useRouter();
   const { id } = useParams();
 
@@ -29,37 +30,50 @@ export default function EditCoursePage() {
   const [uploadingVideoId, setUploadingVideoId] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
+  const hydrateFromLocalCourse = useCallback((c: any) => {
+    setCourseTitle(c.courseTitle || c.title || '');
+    setCourseDescription(c.courseDescription || c.subtitle || '');
+    setCourseThumbnail(c.courseThumbnail || c.thumbnailUrl || '');
+    setCoursePrice(String(Number(c.coursePrice ?? c.price) || 0));
+    setCourseDiscount(String(Number(c.discount) || 0));
+    setCourseCategory(c.category || 'Web Development');
+    setCourseLevel(c.level || 'beginner');
+    setCourseLanguage(c.language || 'english');
+    setCourseInstitution(c.institutionName || '');
+    setCourseTutors(c.tutorNames || c.instructor?.name || '');
+    setIsPublished(c.isPublished !== false);
+    setCourseLessons(Array.isArray(c.lessons) ? c.lessons : []);
+  }, []);
+
   const fetchCourse = useCallback(async () => {
     try {
+      if (!hasRemoteApi) {
+        const localCourse = getCourseByIdOrSlug(String(id));
+        if (localCourse) {
+          hydrateFromLocalCourse(localCourse);
+          return;
+        }
+      }
       const res = await api.get(`/courses/${id}`);
       const c = res.data;
       
-      if (user && c.educator !== ((user as any).id || (user as any).sub) && user.role !== 'admin') {
-        alert('Unauthorized access to course editor');
+      if (user && c.educator && c.educator !== ((user as any).id || (user as any).sub) && user.role !== 'admin') {
         router.push('/dashboard/tutor');
         return;
       }
       
-      setCourseTitle(c.courseTitle || '');
-      setCourseDescription(c.courseDescription || '');
-      setCourseThumbnail(c.courseThumbnail || '');
-      setCoursePrice(String(Number(c.coursePrice) || 0));
-      setCourseDiscount(String(Number(c.discount) || 0));
-      setCourseCategory(c.category || 'Web Development');
-      setCourseLevel(c.level || 'beginner');
-      setCourseLanguage(c.language || 'english');
-      setCourseInstitution(c.institutionName || '');
-      setCourseTutors(c.tutorNames || '');
-      setIsPublished(c.isPublished !== false);
-      setCourseLessons(Array.isArray(c.lessons) ? c.lessons : []);
-    } catch (err) {
-      console.error(err);
-      alert('Failed to load course blueprint.');
-      router.push('/dashboard/tutor');
+      hydrateFromLocalCourse(c);
+    } catch {
+      const fallbackCourse = getCourseByIdOrSlug(String(id));
+      if (fallbackCourse) {
+        hydrateFromLocalCourse(fallbackCourse);
+      } else {
+        router.push('/dashboard/tutor');
+      }
     } finally {
       setLoading(false);
     }
-  }, [id, api, user, router]);
+  }, [id, api, user, router, hasRemoteApi, hydrateFromLocalCourse]);
 
   useEffect(() => {
     if (id && user) {
@@ -152,9 +166,19 @@ export default function EditCoursePage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#fafafa] dark:bg-[#09090b] text-neutral-900 dark:text-neutral-100 flex flex-col justify-center items-center">
+      <div className="min-h-screen bg-[#FAF9F6] dark:bg-[#0D0F12] text-[#111318] dark:text-[#F4F5F7]">
         <Navbar />
-        <span className="text-xs font-mono text-neutral-500 animate-pulse">Loading Course Blueprint...</span>
+        <div className="pt-24 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+          <div className="w-56 h-7 bg-[#E7E5E0] dark:bg-[#242933] rounded animate-pulse" />
+          <div className="bg-white dark:bg-[#14171D] p-6 rounded-xl border border-[#E7E5E0] dark:border-[#242933] space-y-5">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="h-10 bg-[#F3F1EC] dark:bg-[#1D212B] rounded animate-pulse" />
+              <div className="h-10 bg-[#F3F1EC] dark:bg-[#1D212B] rounded animate-pulse" />
+              <div className="h-10 bg-[#F3F1EC] dark:bg-[#1D212B] rounded animate-pulse" />
+            </div>
+            <div className="h-32 bg-[#F3F1EC] dark:bg-[#1D212B] rounded animate-pulse" />
+          </div>
+        </div>
       </div>
     );
   }

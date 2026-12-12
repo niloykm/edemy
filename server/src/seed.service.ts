@@ -969,6 +969,22 @@ export class SeedService implements OnApplicationBootstrap {
   ) {}
 
   async onApplicationBootstrap() {
+    if (process.env.VERCEL === '1' || process.env.DISABLE_AUTO_SEED === 'true') {
+      console.log('⏭️ Skipping heavy auto-seed during serverless cold start.');
+      return;
+    }
+
+    try {
+      await this.runBootstrapSeed();
+    } catch (err) {
+      console.warn(
+        'Seed skipped or DB unavailable during bootstrap:',
+        err instanceof Error ? err.message : err,
+      );
+    }
+  }
+
+  private async runBootstrapSeed() {
     console.log('🌱 Checking database seed data...');
     
     // Seed 100 Live Classes and 100 Workshops dynamically if not already seeded

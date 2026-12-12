@@ -234,7 +234,13 @@ function ChatContent() {
 
 export default function ChatPage() {
   return (
-    <Suspense fallback={<div className="p-8 text-center text-xs">Loading chat...</div>}>
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-[#FAF9F6] dark:bg-[#0D0F12] pt-24 px-4 sm:px-6 lg:px-8">
+          <div className="max-w-5xl mx-auto h-[540px] rounded-xl border border-[#E7E5E0] dark:border-[#242933] bg-white dark:bg-[#14171D] animate-pulse" />
+        </div>
+      }
+    >
       <ChatContent />
     </Suspense>
   );

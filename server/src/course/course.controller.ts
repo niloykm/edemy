@@ -13,6 +13,13 @@ export class CourseController {
     return this.courseService.findAll(query);
   }
 
+  @Get('tutor/my-courses')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('teacher', 'admin')
+  async getTutorCourses(@Req() req: any) {
+    return this.courseService.findByEducator(req.user.sub);
+  }
+
   @Get('tutor/schedule')
   @UseGuards(JwtAuthGuard)
   async getTutorSchedule(@Req() req: any) {

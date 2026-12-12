@@ -44,6 +44,15 @@ export class CourseService {
     }
 
     const courses = await qb.getMany();
+    return this.enrichCoursesBatch(courses, type);
+  }
+
+  async findByEducator(educatorId: string) {
+    const courses = await this.courseRepo.find({ where: { educator: educatorId } });
+    return this.enrichCoursesBatch(courses);
+  }
+
+  private async enrichCoursesBatch(courses: Course[], type?: string) {
     if (courses.length === 0) return [];
 
     const courseIds = courses.map(c => c.id);

@@ -74,7 +74,7 @@ export default function TutorDashboard() {
       try {
         const [cRes, aRes] = await Promise.all([
           api.get('/courses/tutor/my-courses'),
-          api.get('/analytics/tutor'),
+          api.get('/courses/tutor/analytics'),
         ]);
         setCourses(cRes.data || []);
         setAnalytics(aRes.data || null);

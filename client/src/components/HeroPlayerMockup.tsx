@@ -22,7 +22,7 @@ import {
   ArrowUpRight,
 } from 'lucide-react';
 
-type TabMode = 'lesson' | 'cli' | 'live' | 'guide';
+type TabMode = 'lesson' | 'live' | 'guide' | 'cli';
 
 interface SubjectModule {
   id: string;
@@ -83,7 +83,7 @@ const SUBJECT_MODULES: Record<string, SubjectModule> = {
     keyPoints: [
       'Establish 3 clear visual levels: primary headline, scannable subhead, and body copy.',
       'WCAG AA requires at least 4.5:1 contrast ratio for standard body text.',
-      'Consistent 8px spacing rhythm reduces cognitive load on dense screens.',
+      'Consistent 8px spacing rhythm reduces cognitive load on structured screens.',
     ],
     quizQuestion: 'What is the minimum WCAG AA contrast ratio for normal body text?',
     quizOptions: ['2.5:1', '3.0:1', '4.5:1'],
@@ -215,11 +215,15 @@ const STUDY_GUIDES = [
   },
 ];
 
-const STUDIO_TABS: { id: TabMode; label: string; shortLabel: string; icon: React.ComponentType<{ className?: string }> }[] = [
-  { id: 'lesson', label: 'Interactive Lesson', shortLabel: 'Lesson', icon: BookOpen },
-  { id: 'cli', label: 'Course CLI', shortLabel: 'CLI', icon: Terminal },
-  { id: 'live', label: 'Live Class', shortLabel: 'Live', icon: Video },
-  { id: 'guide', label: 'Study Guide', shortLabel: 'Guides', icon: FileText },
+const STUDIO_TABS: {
+  id: TabMode;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+}[] = [
+  { id: 'lesson', label: 'Interactive Lesson', icon: BookOpen },
+  { id: 'live', label: 'Live Class', icon: Video },
+  { id: 'guide', label: 'Study Guide', icon: FileText },
+  { id: 'cli', label: 'Course CLI', icon: Terminal },
 ];
 
 export default function HeroPlayerMockup() {
@@ -229,13 +233,11 @@ export default function HeroPlayerMockup() {
   const [isChecking, setIsChecking] = useState(false);
   const [checkedResult, setCheckedResult] = useState<boolean | null>(null);
   const [isPlaying, setIsPlaying] = useState(true);
-  const [liveSeconds, setLiveSeconds] = useState(862); // 14:22
+  const [liveSeconds, setLiveSeconds] = useState(862);
   const [copiedHeader, setCopiedHeader] = useState(false);
 
-  // Course CLI Terminal state
   const [cliInput, setCliInput] = useState('');
   const [cliHistory, setCliHistory] = useState<TerminalEntry[]>(INITIAL_HISTORY);
-  const [quickCliRan, setQuickCliRan] = useState(false);
   const [downloadedFiles, setDownloadedFiles] = useState<Record<string, boolean>>({});
   const terminalOutputRef = useRef<HTMLDivElement>(null);
 
@@ -265,7 +267,6 @@ export default function HeroPlayerMockup() {
     setActiveSubject(key);
     setSelectedOption(SUBJECT_MODULES[key].correctIndex);
     setCheckedResult(null);
-    setQuickCliRan(false);
   };
 
   const handleCheckAnswer = () => {
@@ -273,7 +274,7 @@ export default function HeroPlayerMockup() {
     setTimeout(() => {
       setIsChecking(false);
       setCheckedResult(selectedOption === current.correctIndex);
-    }, 280);
+    }, 240);
   };
 
   const handleCopyCommand = () => {
@@ -328,16 +329,12 @@ export default function HeroPlayerMockup() {
   };
 
   return (
-    <div className="w-full max-w-full rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c0e] shadow-xl overflow-hidden flex flex-col">
-      {/* Row 1: Clean Window Title Bar (never collides with tabs on 390px mobile or 1440px desktop) */}
-      <div className="px-3.5 sm:px-4 py-2.5 bg-neutral-100/90 dark:bg-[#121215] border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between gap-2">
+    <div className="w-full max-w-full rounded-2xl border border-[#E7E5E0] dark:border-[#242933] bg-white dark:bg-[#14171D] shadow-sm overflow-hidden flex flex-col">
+      {/* Studio Top Bar */}
+      <div className="px-5 py-3 bg-[#FAF9F6] dark:bg-[#0D0F12] border-b border-[#E7E5E0] dark:border-[#242933] flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="flex items-center gap-1.5 flex-shrink-0" aria-hidden="true">
-            <span className="w-2.5 h-2.5 rounded-full bg-rose-500/75" />
-            <span className="w-2.5 h-2.5 rounded-full bg-amber-500/75" />
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500/75" />
-          </div>
-          <span className="text-[11px] font-mono text-neutral-600 dark:text-neutral-400 truncate">
+          <span className="w-2 h-2 rounded-full bg-[#059669] dark:bg-[#10B981] flex-shrink-0" />
+          <span className="text-xs font-mono text-[#4B5563] dark:text-[#9CA3AF] truncate">
             ndemy-studio // {activeTab === 'cli' ? 'curriculum-cli' : current.shortSlug}
           </span>
         </div>
@@ -345,28 +342,28 @@ export default function HeroPlayerMockup() {
         <button
           type="button"
           onClick={handleCopyCommand}
-          className="flex-shrink-0 inline-flex items-center gap-1.5 px-2 py-1 rounded text-[11px] font-mono font-medium text-neutral-600 dark:text-neutral-300 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 hover:border-neutral-400 dark:hover:border-neutral-500 transition-colors cursor-pointer"
+          className="flex-shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium text-[#4B5563] dark:text-[#D1D5DB] bg-white dark:bg-[#14171D] border border-[#E7E5E0] dark:border-[#242933] hover:border-[#C7C3BA] dark:hover:border-[#3E4656] transition-colors cursor-pointer"
           aria-label={activeTab === 'cli' ? 'Copy terminal output' : 'Copy CLI command'}
         >
           {copiedHeader ? (
             <>
-              <Check className="w-3 h-3 text-emerald-500" />
-              <span className="text-emerald-600 dark:text-emerald-400">Copied</span>
+              <Check className="w-3.5 h-3.5 text-[#059669] dark:text-[#10B981]" />
+              <span className="text-[#059669] dark:text-[#10B981]">Copied</span>
             </>
           ) : (
             <>
-              <Copy className="w-3 h-3" />
+              <Copy className="w-3.5 h-3.5" />
               <span>Copy</span>
             </>
           )}
         </button>
       </div>
 
-      {/* Row 2: Dedicated Mode Switcher with Shared-Element Active Indicator */}
+      {/* Mode Switcher */}
       <div
         role="tablist"
         aria-label="Hero learning studio modes"
-        className="px-3 sm:px-4 py-2 bg-neutral-50 dark:bg-[#0f0f12] border-b border-neutral-200 dark:border-neutral-800 grid grid-cols-2 sm:flex sm:items-center gap-1"
+        className="px-4 py-2.5 bg-[#FAF9F6]/60 dark:bg-[#0D0F12]/60 border-b border-[#E7E5E0] dark:border-[#242933] grid grid-cols-2 sm:flex sm:items-center gap-1.5"
       >
         {STUDIO_TABS.map((tab) => {
           const Icon = tab.icon;
@@ -378,17 +375,17 @@ export default function HeroPlayerMockup() {
               role="tab"
               aria-selected={isActive}
               onClick={() => setActiveTab(tab.id)}
-              className={`relative px-2.5 py-1.5 rounded-md text-[11px] font-medium transition-colors flex items-center justify-center sm:justify-start gap-1.5 cursor-pointer ${
+              className={`relative px-3 py-2 rounded-lg text-xs font-medium transition-colors flex items-center justify-center sm:justify-start gap-1.5 cursor-pointer ${
                 isActive
-                  ? 'text-neutral-900 dark:text-white font-semibold'
-                  : 'text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-200'
+                  ? 'text-[#111318] dark:text-[#F4F5F7] font-semibold'
+                  : 'text-[#4B5563] dark:text-[#9CA3AF] hover:text-[#111318] dark:hover:text-[#F4F5F7]'
               }`}
             >
               {isActive && (
                 <motion.span
                   layoutId="hero-studio-mode-pill"
-                  transition={{ type: 'spring', stiffness: 400, damping: 32 }}
-                  className="absolute inset-0 rounded-md bg-white dark:bg-neutral-800 border border-neutral-200/90 dark:border-neutral-700 shadow-xs"
+                  transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                  className="absolute inset-0 rounded-lg bg-white dark:bg-[#1D212B] border border-[#E7E5E0] dark:border-[#323946] shadow-xs"
                 />
               )}
               <Icon className="w-3.5 h-3.5 relative z-10 flex-shrink-0" />
@@ -398,20 +395,20 @@ export default function HeroPlayerMockup() {
         })}
       </div>
 
-      {/* Panel Content with Smooth Mode Switch Transition */}
+      {/* Panel Content */}
       <AnimatePresence mode="wait">
         {activeTab === 'lesson' && (
           <motion.div
             key="panel-lesson"
-            initial={{ opacity: 0, y: 8 }}
+            initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
             className="flex flex-col"
           >
-            {/* Subject Selector + Action */}
-            <div className="px-3.5 sm:px-4 py-2 bg-neutral-50/70 dark:bg-[#101013] border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between gap-2 flex-wrap">
-              <div className="flex items-center gap-1 flex-wrap">
+            {/* Subject Selector */}
+            <div className="px-5 py-3 bg-[#FAF9F6]/40 dark:bg-[#0D0F12]/40 border-b border-[#E7E5E0] dark:border-[#242933] flex items-center justify-between gap-3 flex-wrap">
+              <div className="flex items-center gap-1.5 flex-wrap">
                 {Object.values(SUBJECT_MODULES).map((subj) => {
                   const active = activeSubject === subj.id;
                   return (
@@ -419,17 +416,17 @@ export default function HeroPlayerMockup() {
                       key={subj.id}
                       type="button"
                       onClick={() => handleSubjectChange(subj.id)}
-                      className={`relative px-2.5 py-1 rounded text-[11px] font-medium transition-colors cursor-pointer ${
+                      className={`relative px-3 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer ${
                         active
-                          ? 'text-emerald-800 dark:text-emerald-300 font-semibold'
-                          : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-200'
+                          ? 'text-[#1D4ED8] dark:text-[#93C5FD] font-semibold'
+                          : 'text-[#4B5563] dark:text-[#9CA3AF] hover:text-[#111318] dark:hover:text-[#F4F5F7]'
                       }`}
                     >
                       {active && (
                         <motion.span
                           layoutId="hero-subject-pill"
-                          transition={{ type: 'spring', stiffness: 400, damping: 32 }}
-                          className="absolute inset-0 rounded bg-emerald-500/15 border border-emerald-500/35"
+                          transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                          className="absolute inset-0 rounded-full bg-[#EFF6FF] dark:bg-[#1D4ED8]/20 border border-[#BFDBFE] dark:border-[#1D4ED8]/40"
                         />
                       )}
                       <span className="relative z-10">{subj.label}</span>
@@ -438,46 +435,33 @@ export default function HeroPlayerMockup() {
                 })}
               </div>
 
-              <button
-                type="button"
-                onClick={handleCheckAnswer}
-                disabled={isChecking}
-                className="px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 active:translate-y-px text-white text-[11px] font-semibold flex items-center gap-1.5 transition-all shadow-xs cursor-pointer disabled:opacity-60"
-              >
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                <span>{isChecking ? 'Checking...' : 'Check Understanding'}</span>
-              </button>
+              <span className="text-xs font-mono tabular-nums text-[#6B7280]">
+                {current.duration}
+              </span>
             </div>
 
-            {/* Lesson Body */}
-            <div className="p-4 sm:p-5 space-y-3.5 bg-white dark:bg-[#09090b]">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="text-[11px] font-mono uppercase tracking-wider text-emerald-700 dark:text-emerald-400 font-semibold">
-                    {current.courseTitle}
-                  </div>
-                  <h2 className="text-sm sm:text-base font-semibold text-neutral-900 dark:text-neutral-100 mt-0.5 leading-snug">
-                    {current.lessonTitle}
-                  </h2>
-                  <div className="text-[11px] text-neutral-600 dark:text-neutral-400 mt-0.5 tabular-nums">
-                    {current.instructor} • {current.duration} HD Video + Quiz
-                  </div>
+            {/* Airy Lesson Preview Body */}
+            <div className="p-6 space-y-5 bg-white dark:bg-[#14171D]">
+              <div className="space-y-1">
+                <div className="text-xs font-medium text-[#1D4ED8] dark:text-[#60A5FA]">
+                  {current.courseTitle}
                 </div>
-                <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 border border-neutral-200 dark:border-neutral-700 flex-shrink-0">
-                  Module 1 Free
-                </span>
+                <h2 className="font-display text-base sm:text-lg font-bold text-[#111318] dark:text-[#F4F5F7] leading-snug">
+                  {current.lessonTitle}
+                </h2>
+                <p className="text-xs text-[#6B7280] dark:text-[#9CA3AF]">{current.instructor}</p>
               </div>
 
               {/* Key Takeaways */}
-              <div className="rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#121215] p-3.5 space-y-2">
-                <div className="text-[11px] font-mono uppercase tracking-wider text-neutral-600 dark:text-neutral-400 font-semibold">
-                  Key Takeaways
+              <div className="rounded-xl border border-[#E7E5E0] dark:border-[#242933] bg-[#FAF9F6] dark:bg-[#0D0F12] p-4 space-y-2.5">
+                <div className="text-xs font-semibold text-[#111318] dark:text-[#F4F5F7]">
+                  Key takeaways
                 </div>
-                <ul className="space-y-1.5 text-xs text-neutral-700 dark:text-neutral-300 leading-relaxed">
+                <ul className="space-y-2 text-xs sm:text-[13px] text-[#4B5563] dark:text-[#9CA3AF] leading-[1.6]">
                   {current.keyPoints.map((pt, i) => (
-                    <li key={i} className="flex items-start gap-2">
-                      <span className="text-emerald-600 dark:text-emerald-400 font-mono text-[11px] tabular-nums mt-0.5 flex-shrink-0">
-                        0{i + 1}.
+                    <li key={i} className="flex items-start gap-2.5">
+                      <span className="text-[#1D4ED8] dark:text-[#60A5FA] font-mono text-xs tabular-nums mt-0.5 flex-shrink-0">
+                        0{i + 1}
                       </span>
                       <span>{pt}</span>
                     </li>
@@ -486,17 +470,17 @@ export default function HeroPlayerMockup() {
               </div>
 
               {/* Interactive Knowledge Check */}
-              <div className="rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50/70 dark:bg-[#121215] p-3.5 space-y-2.5">
+              <div className="rounded-xl border border-[#E7E5E0] dark:border-[#242933] bg-[#FAF9F6]/70 dark:bg-[#0D0F12]/70 p-4 space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-mono font-semibold text-neutral-700 dark:text-neutral-300 flex items-center gap-1.5">
-                    <HelpCircle className="w-3.5 h-3.5 text-emerald-500 flex-shrink-0" />
+                  <span className="text-xs font-semibold text-[#111318] dark:text-[#F4F5F7] flex items-center gap-1.5">
+                    <HelpCircle className="w-4 h-4 text-[#1D4ED8] dark:text-[#60A5FA] flex-shrink-0" />
                     <span>Interactive Knowledge Check</span>
                   </span>
                   {checkedResult !== null && (
                     <button
                       type="button"
                       onClick={() => setCheckedResult(null)}
-                      className="text-[11px] text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-200 flex items-center gap-1 cursor-pointer"
+                      className="text-xs text-[#4B5563] dark:text-[#9CA3AF] hover:text-[#111318] dark:hover:text-[#F4F5F7] flex items-center gap-1 cursor-pointer"
                     >
                       <RotateCcw className="w-3 h-3" />
                       <span>Reset</span>
@@ -504,11 +488,11 @@ export default function HeroPlayerMockup() {
                   )}
                 </div>
 
-                <p className="text-xs font-medium text-neutral-900 dark:text-neutral-100 leading-relaxed">
+                <p className="text-sm font-medium text-[#111318] dark:text-[#F4F5F7] leading-relaxed">
                   {current.quizQuestion}
                 </p>
 
-                <div className="space-y-1.5">
+                <div className="space-y-2">
                   {current.quizOptions.map((opt, idx) => (
                     <button
                       key={idx}
@@ -517,18 +501,30 @@ export default function HeroPlayerMockup() {
                         setSelectedOption(idx);
                         setCheckedResult(null);
                       }}
-                      className={`w-full text-left px-3 py-2 rounded border text-xs transition-colors flex items-center justify-between gap-2 cursor-pointer ${
+                      className={`w-full text-left px-3.5 py-2.5 rounded-lg border text-xs sm:text-[13px] transition-colors flex items-center justify-between gap-2 cursor-pointer ${
                         selectedOption === idx
-                          ? 'border-emerald-500 bg-emerald-500/10 text-neutral-900 dark:text-white font-medium'
-                          : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#09090b] text-neutral-700 dark:text-neutral-300 hover:border-neutral-400 dark:hover:border-neutral-600'
+                          ? 'border-[#1D4ED8] dark:border-[#3B82F6] bg-[#EFF6FF] dark:bg-[#1D4ED8]/15 text-[#111318] dark:text-[#F4F5F7] font-medium'
+                          : 'border-[#E7E5E0] dark:border-[#242933] bg-white dark:bg-[#14171D] text-[#4B5563] dark:text-[#9CA3AF] hover:border-[#C7C3BA] dark:hover:border-[#3E4656]'
                       }`}
                     >
                       <span>{opt}</span>
                       {selectedOption === idx && (
-                        <span className="w-2 h-2 rounded-full bg-emerald-500 flex-shrink-0" />
+                        <span className="w-2 h-2 rounded-full bg-[#1D4ED8] dark:bg-[#3B82F6] flex-shrink-0" />
                       )}
                     </button>
                   ))}
+                </div>
+
+                <div className="pt-1 flex items-center justify-end">
+                  <button
+                    type="button"
+                    onClick={handleCheckAnswer}
+                    disabled={isChecking}
+                    className="btn-primary px-4 py-2 text-xs"
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span>{isChecking ? 'Checking...' : 'Check Understanding'}</span>
+                  </button>
                 </div>
 
                 <AnimatePresence>
@@ -537,21 +533,21 @@ export default function HeroPlayerMockup() {
                       initial={{ opacity: 0, y: 4 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -4 }}
-                      transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                      className={`p-2.5 rounded text-xs font-medium flex items-start gap-2 ${
+                      transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
+                      className={`p-3 rounded-lg text-xs flex items-start gap-2 ${
                         checkedResult
-                          ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-500/35'
-                          : 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/35'
+                          ? 'bg-emerald-50 dark:bg-emerald-950/35 text-emerald-900 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800/60'
+                          : 'bg-amber-50 dark:bg-amber-950/35 text-amber-900 dark:text-amber-200 border border-amber-200 dark:border-amber-800/60'
                       }`}
                     >
-                      <CheckCircle2 className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
+                      <CheckCircle2 className="w-4 h-4 mt-0.5 flex-shrink-0" />
                       <div>
                         <div className="font-semibold">
                           {checkedResult
                             ? 'Correct! Knowledge check passed.'
                             : 'Not quite — try another option and check again.'}
                         </div>
-                        <div className="text-[11px] opacity-90 mt-0.5 leading-relaxed">
+                        <div className="opacity-90 mt-0.5 leading-relaxed">
                           {current.explanation}
                         </div>
                       </div>
@@ -559,49 +555,138 @@ export default function HeroPlayerMockup() {
                   )}
                 </AnimatePresence>
               </div>
+            </div>
+          </motion.div>
+        )}
 
-              {/* Compact Quick CLI Strip (Intentional Curriculum Sandbox Link) */}
-              <div className="rounded-lg bg-[#09090b] border border-neutral-800 p-3 font-mono text-[11px] text-neutral-200 space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 min-w-0 overflow-x-auto">
-                    <span className="text-emerald-400 select-none flex-shrink-0">$</span>
-                    <code className="text-neutral-100 whitespace-nowrap">{current.cliCommand}</code>
-                  </div>
-                  <div className="flex items-center gap-1.5 flex-shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setQuickCliRan(true);
-                        runCliCommand(`ndemy syllabus ${current.id}`);
-                      }}
-                      className="px-2 py-0.5 rounded bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-[10px] font-semibold transition-colors cursor-pointer"
-                    >
-                      Run
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab('cli')}
-                      className="px-2 py-0.5 rounded bg-neutral-800 hover:bg-neutral-700 text-neutral-300 text-[10px] transition-colors cursor-pointer"
-                    >
-                      Open CLI
-                    </button>
-                  </div>
-                </div>
-                {quickCliRan && (
-                  <div className="text-[11px] text-emerald-400 border-t border-neutral-800 pt-1.5 leading-relaxed break-words">
-                    [OK] Loaded {current.lessonTitle} — 100% ready in interactive sandbox.
-                  </div>
-                )}
-              </div>
+        {activeTab === 'live' && (
+          <motion.div
+            key="panel-live"
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
+            className="p-6 bg-[#111318] text-white space-y-5"
+          >
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-500/20 border border-rose-500/40 text-rose-200 text-[11px] font-medium">
+                <span
+                  className={`w-1.5 h-1.5 rounded-full bg-rose-400 ${
+                    isPlaying ? 'animate-pulse' : ''
+                  }`}
+                />
+                LIVE CLASSROOM PREVIEW
+              </span>
+              <span className="text-xs font-mono text-neutral-300 flex items-center gap-1.5 tabular-nums">
+                <Users className="w-3.5 h-3.5 text-emerald-400" />
+                142 learners online • {formatTimer(liveSeconds)}
+              </span>
             </div>
 
-            {/* Bottom Status Bar */}
-            <div className="px-4 py-2 bg-neutral-100 dark:bg-[#121215] border-t border-neutral-200 dark:border-neutral-800 flex items-center justify-between gap-2 text-[11px] font-mono text-neutral-600 dark:text-neutral-400">
-              <span className="flex items-center gap-1.5 truncate">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 flex-shrink-0" />
-                <span className="truncate">Multi-Format: Video • Quiz • PDF</span>
-              </span>
-              <span className="tabular-nums flex-shrink-0">Progress: 68%</span>
+            <div className="rounded-xl bg-[#191C24] border border-[#2A2F3D] p-6 flex flex-col justify-between gap-6 min-h-[260px]">
+              <div className="flex items-center justify-between gap-2 text-xs text-neutral-400 font-mono">
+                <span>Cohort Session #04 • Interactive Q&amp;A</span>
+                <span className="tabular-nums text-emerald-400">
+                  {isPlaying ? 'Streaming 1080p' : 'Paused'}
+                </span>
+              </div>
+
+              <div className="space-y-3 text-center max-w-md mx-auto">
+                <button
+                  type="button"
+                  onClick={() => setIsPlaying(!isPlaying)}
+                  aria-label={isPlaying ? 'Pause live preview' : 'Play live preview'}
+                  className="w-12 h-12 rounded-full bg-[#1D4ED8]/25 hover:bg-[#1D4ED8]/40 border border-[#3B82F6]/60 flex items-center justify-center mx-auto text-blue-300 transition-colors cursor-pointer"
+                >
+                  {isPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5 ml-0.5" />}
+                </button>
+                <div className="font-display text-base font-semibold text-white leading-snug">
+                  Weekly Live Workshop: Building Your Career &amp; Skill Roadmap
+                </div>
+                <div className="text-xs text-neutral-300 leading-relaxed">
+                  Live instructor feedback, real-time polls, and breakout study groups.
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-2 flex-wrap text-xs text-neutral-400 pt-4 border-t border-[#2A2F3D]">
+                <span>Next session: Thu 7:00 PM EST</span>
+                <Link
+                  href="/live-classes"
+                  className="inline-flex items-center gap-1 text-blue-300 hover:text-blue-200 font-semibold transition-colors"
+                >
+                  <span>Reserve live seat</span>
+                  <ArrowUpRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+            </div>
+          </motion.div>
+        )}
+
+        {activeTab === 'guide' && (
+          <motion.div
+            key="panel-guide"
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
+            className="p-6 bg-white dark:bg-[#14171D] space-y-5"
+          >
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <div className="text-xs font-medium text-[#1D4ED8] dark:text-[#60A5FA]">
+                  Downloadable course resources
+                </div>
+                <h2 className="font-display text-base font-semibold text-[#111318] dark:text-[#F4F5F7] mt-0.5">
+                  Included study guides, workbooks &amp; certificates
+                </h2>
+              </div>
+              <Award className="w-5 h-5 text-amber-500 flex-shrink-0" />
+            </div>
+
+            <div className="space-y-2.5">
+              {STUDY_GUIDES.map((file) => {
+                const isDone = Boolean(downloadedFiles[file.name]);
+                return (
+                  <div
+                    key={file.name}
+                    className="p-3.5 rounded-xl border border-[#E7E5E0] dark:border-[#242933] bg-[#FAF9F6] dark:bg-[#0D0F12] flex items-center justify-between gap-3"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <FileText className="w-4 h-4 text-[#1D4ED8] dark:text-[#60A5FA] flex-shrink-0" />
+                      <div className="min-w-0">
+                        <div className="text-xs sm:text-sm font-medium text-[#111318] dark:text-[#F4F5F7] truncate">
+                          {file.name}
+                        </div>
+                        <div className="text-xs text-[#6B7280] font-mono tabular-nums">
+                          {file.type} • {file.size}
+                        </div>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => handleDownloadGuide(file)}
+                      className={`flex-shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
+                        isDone
+                          ? 'bg-emerald-50 dark:bg-emerald-950/35 border-emerald-200 dark:border-emerald-800/60 text-emerald-700 dark:text-emerald-300'
+                          : 'bg-white dark:bg-[#14171D] border-[#E7E5E0] dark:border-[#242933] text-[#111318] dark:text-[#F4F5F7] hover:bg-[#F3F1EC] dark:hover:bg-[#1D212B]'
+                      }`}
+                    >
+                      {isDone ? (
+                        <>
+                          <Check className="w-3.5 h-3.5" />
+                          <span>Saved</span>
+                        </>
+                      ) : (
+                        <>
+                          <Download className="w-3.5 h-3.5" />
+                          <span>Download</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                );
+              })}
             </div>
           </motion.div>
         )}
@@ -609,24 +694,21 @@ export default function HeroPlayerMockup() {
         {activeTab === 'cli' && (
           <motion.div
             key="panel-cli"
-            initial={{ opacity: 0, y: 8 }}
+            initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-            className="flex flex-col bg-[#09090b] text-neutral-100"
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
+            className="flex flex-col bg-[#111318] text-neutral-100"
           >
-            {/* Preset Command Strip */}
-            <div className="px-3.5 sm:px-4 py-2.5 bg-[#121215] border-b border-neutral-800 flex items-center justify-between gap-2 flex-wrap">
+            <div className="px-4 py-3 bg-[#181B22] border-b border-[#2A2F3D] flex items-center justify-between gap-2 flex-wrap">
               <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="text-[10px] font-mono uppercase tracking-wider text-neutral-400 mr-1">
-                  Presets:
-                </span>
+                <span className="text-[11px] font-mono text-neutral-400 mr-1">Presets:</span>
                 {CLI_PRESETS.map((preset) => (
                   <button
                     key={preset.label}
                     type="button"
                     onClick={() => runCliCommand(preset.cmd)}
-                    className="px-2 py-1 rounded text-[11px] font-mono bg-neutral-900 hover:bg-neutral-800 text-neutral-200 hover:text-emerald-300 border border-neutral-800 hover:border-emerald-500/40 transition-colors cursor-pointer"
+                    className="px-2.5 py-1 rounded-md text-xs font-mono bg-[#111318] hover:bg-[#242933] text-neutral-200 border border-[#2A2F3D] transition-colors cursor-pointer"
                   >
                     {preset.label}
                   </button>
@@ -635,21 +717,21 @@ export default function HeroPlayerMockup() {
               <button
                 type="button"
                 onClick={() => setCliHistory(INITIAL_HISTORY)}
-                className="inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-mono text-neutral-400 hover:text-neutral-100 hover:bg-neutral-800 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-mono text-neutral-400 hover:text-white transition-colors cursor-pointer"
               >
                 <RotateCcw className="w-3 h-3" />
                 <span>Reset</span>
               </button>
             </div>
 
-            {/* Scrollable Monospace Terminal Viewport */}
             <div
               ref={terminalOutputRef}
-              className="p-4 sm:p-5 font-mono text-[11px] sm:text-xs leading-[1.65] space-y-4 min-h-[280px] max-h-[340px] overflow-y-auto overflow-x-auto tabular-nums"
+              className="p-5 font-mono text-xs leading-[1.65] space-y-4 min-h-[280px] max-h-[340px] overflow-y-auto tabular-nums"
             >
               {cliHistory.length === 0 ? (
-                <div className="text-neutral-500">
-                  Terminal cleared. Click a preset above or type <code className="text-emerald-400">help</code> below.
+                <div className="text-neutral-400">
+                  Terminal cleared. Click a preset above or type{' '}
+                  <code className="text-emerald-400">help</code> below.
                 </div>
               ) : (
                 cliHistory.map((entry) => (
@@ -681,14 +763,11 @@ export default function HeroPlayerMockup() {
               )}
             </div>
 
-            {/* Interactive Prompt Form */}
             <form
               onSubmit={handleCliSubmit}
-              className="px-3.5 sm:px-4 py-2.5 bg-[#121215] border-t border-neutral-800 flex items-center gap-2 font-mono text-xs"
+              className="px-4 py-3 bg-[#181B22] border-t border-[#2A2F3D] flex items-center gap-2 font-mono text-xs"
             >
-              <span className="text-emerald-400 select-none flex-shrink-0 text-[11px]">
-                ndemy@cli:~$
-              </span>
+              <span className="text-emerald-400 select-none flex-shrink-0">ndemy@cli:~$</span>
               <input
                 type="text"
                 value={cliInput}
@@ -699,149 +778,12 @@ export default function HeroPlayerMockup() {
               />
               <button
                 type="submit"
-                className="flex-shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-semibold transition-colors cursor-pointer"
+                className="flex-shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-xs font-semibold transition-colors cursor-pointer"
               >
                 <span>Run</span>
                 <CornerDownLeft className="w-3 h-3" />
               </button>
             </form>
-          </motion.div>
-        )}
-
-        {activeTab === 'live' && (
-          <motion.div
-            key="panel-live"
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-            className="p-4 sm:p-5 bg-[#09090b] text-white space-y-4"
-          >
-            <div className="flex items-center justify-between gap-2 flex-wrap">
-              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-rose-500/20 border border-rose-500/40 text-rose-300 text-[10px] font-mono font-semibold uppercase">
-                <span className={`w-1.5 h-1.5 rounded-full bg-rose-500 ${isPlaying ? 'animate-pulse' : ''}`} />
-                LIVE CLASSROOM PREVIEW
-              </span>
-              <span className="text-xs font-mono text-neutral-300 flex items-center gap-1.5 tabular-nums">
-                <Users className="w-3.5 h-3.5 text-emerald-400" />
-                142 learners online • {formatTimer(liveSeconds)}
-              </span>
-            </div>
-
-            <div className="rounded-lg bg-[#121215] border border-neutral-800 p-4 sm:p-5 flex flex-col justify-between gap-5 min-h-[240px]">
-              <div className="flex items-center justify-between gap-2 text-[11px] text-neutral-400 font-mono">
-                <span>Cohort Session #04 • Interactive Q&amp;A</span>
-                <span className="tabular-nums text-emerald-400">
-                  {isPlaying ? 'Streaming 1080p' : 'Paused'}
-                </span>
-              </div>
-
-              <div className="space-y-3 text-center max-w-md mx-auto">
-                <button
-                  type="button"
-                  onClick={() => setIsPlaying(!isPlaying)}
-                  aria-label={isPlaying ? 'Pause live preview' : 'Play live preview'}
-                  className="w-12 h-12 rounded-full bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/50 flex items-center justify-center mx-auto text-emerald-400 hover:text-emerald-300 transition-colors cursor-pointer"
-                >
-                  {isPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5 ml-0.5" />}
-                </button>
-                <div className="text-sm font-semibold text-white leading-snug">
-                  Weekly Live Workshop: Building Your 2026 Career &amp; Skill Roadmap
-                </div>
-                <div className="text-xs text-neutral-400 leading-relaxed">
-                  Live instructor feedback, real-time polls, and breakout study groups.
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between gap-2 flex-wrap text-[11px] font-mono text-neutral-400 pt-3 border-t border-neutral-800">
-                <span>Next Session: Thu 7:00 PM EST</span>
-                <Link
-                  href="/live-classes"
-                  className="inline-flex items-center gap-1 text-emerald-400 hover:text-emerald-300 font-semibold transition-colors"
-                >
-                  <span>Reserve Live Seat</span>
-                  <ArrowUpRight className="w-3.5 h-3.5" />
-                </Link>
-              </div>
-            </div>
-          </motion.div>
-        )}
-
-        {activeTab === 'guide' && (
-          <motion.div
-            key="panel-guide"
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-            className="p-4 sm:p-5 bg-white dark:bg-[#09090b] space-y-4"
-          >
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <div className="text-[11px] font-mono uppercase tracking-wider text-emerald-700 dark:text-emerald-400 font-semibold">
-                  Downloadable Course Resources
-                </div>
-                <h2 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100 mt-0.5">
-                  Included Study Guides, Workbooks &amp; Certificates
-                </h2>
-              </div>
-              <Award className="w-5 h-5 text-amber-500 flex-shrink-0" />
-            </div>
-
-            <div className="space-y-2">
-              {STUDY_GUIDES.map((file) => {
-                const isDone = Boolean(downloadedFiles[file.name]);
-                return (
-                  <div
-                    key={file.name}
-                    className="p-3 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#121215] flex items-center justify-between gap-3"
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <FileText className="w-4 h-4 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
-                      <div className="min-w-0">
-                        <div className="text-xs font-medium text-neutral-900 dark:text-neutral-100 truncate">
-                          {file.name}
-                        </div>
-                        <div className="text-[10px] font-mono text-neutral-500 tabular-nums">
-                          {file.type} • {file.size}
-                        </div>
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => handleDownloadGuide(file)}
-                      className={`flex-shrink-0 px-2.5 py-1.5 rounded text-[11px] font-medium flex items-center gap-1.5 transition-colors cursor-pointer ${
-                        isDone
-                          ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/35'
-                          : 'bg-neutral-200/80 dark:bg-neutral-800 hover:bg-neutral-300 dark:hover:bg-neutral-700 text-neutral-800 dark:text-neutral-200'
-                      }`}
-                    >
-                      {isDone ? (
-                        <>
-                          <Check className="w-3 h-3" />
-                          <span>Saved</span>
-                        </>
-                      ) : (
-                        <>
-                          <Download className="w-3 h-3" />
-                          <span>Download</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-
-            <div className="pt-2 border-t border-neutral-200 dark:border-neutral-800 flex items-center justify-between text-[11px] font-mono text-neutral-500">
-              <span>All workbooks unlocked with Free Starter</span>
-              <Link
-                href="/courses"
-                className="text-emerald-700 dark:text-emerald-400 hover:underline font-semibold"
-              >
-                Browse Library &rarr;
-              </Link>
-            </div>
           </motion.div>
         )}
       </AnimatePresence>

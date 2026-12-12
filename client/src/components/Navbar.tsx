@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
+import { getInitials } from '@/lib/courseMedia';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   LogOut,
@@ -19,7 +20,7 @@ import {
 
 const NAV_LINKS = [
   { href: '/courses', label: 'Courses' },
-  { href: '/live-classes', label: 'Live Classes' },
+  { href: '/live-classes', label: 'Live classes' },
   { href: '/workshops', label: 'Workshops' },
 ];
 
@@ -28,6 +29,7 @@ export default function Navbar() {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [avatarFailed, setAvatarFailed] = useState(false);
   const profileRef = useRef<HTMLDivElement>(null);
   const [darkMode, setDarkMode] = useState(false);
 
@@ -57,9 +59,14 @@ export default function Navbar() {
   }, [pathname]);
 
   useEffect(() => {
+    setAvatarFailed(false);
+  }, [user?.imageUrl]);
+
+  useEffect(() => {
     const isDark =
       localStorage.getItem('theme') === 'dark' ||
-      (!localStorage.getItem('theme') && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      (!localStorage.getItem('theme') &&
+        window.matchMedia('(prefers-color-scheme: dark)').matches);
     setDarkMode(isDark);
     if (isDark) {
       document.documentElement.classList.add('dark');
@@ -92,23 +99,22 @@ export default function Navbar() {
   };
 
   return (
-    <nav className="fixed top-0 left-0 right-0 z-50 bg-white/95 dark:bg-[#09090b]/95 backdrop-blur-md border-b border-neutral-200 dark:border-neutral-800">
+    <nav className="fixed top-0 left-0 right-0 z-50 bg-[#FAF9F6]/92 dark:bg-[#0D0F12]/92 backdrop-blur-md border-b border-[#E7E5E0] dark:border-[#242933]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-14 gap-2">
-          {/* Logo & Platform Name */}
-          <div className="flex items-center gap-6 min-w-0">
-            <Link href="/" className="flex items-center gap-2 flex-shrink-0">
+        <div className="flex items-center justify-between h-16 gap-3">
+          {/* Logo & Navigation */}
+          <div className="flex items-center gap-8 min-w-0">
+            <Link href="/" className="flex items-center gap-2.5 flex-shrink-0">
               <img
                 src="/logo.png"
                 alt="Ndemy"
-                className="w-7 h-7 rounded object-contain"
+                className="w-7 h-7 rounded-md object-contain"
               />
-              <span className="font-semibold text-sm tracking-tight text-neutral-900 dark:text-neutral-100">
+              <span className="font-display font-bold text-base tracking-tight text-[#111318] dark:text-[#F4F5F7]">
                 Ndemy
               </span>
             </Link>
 
-            {/* Workstation Navigation Tabs with Shared Active Pill */}
             <div className="hidden md:flex items-center gap-1">
               {NAV_LINKS.map((link) => {
                 const isActive =
@@ -118,17 +124,17 @@ export default function Navbar() {
                   <Link
                     key={link.href}
                     href={link.href}
-                    className={`relative px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
+                    className={`relative px-3.5 py-2 rounded-lg text-sm font-medium transition-colors ${
                       isActive
-                        ? 'text-neutral-900 dark:text-neutral-100 font-semibold'
-                        : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 hover:bg-neutral-50 dark:hover:bg-neutral-900'
+                        ? 'text-[#111318] dark:text-[#F4F5F7] font-semibold'
+                        : 'text-[#4B5563] dark:text-[#9CA3AF] hover:text-[#111318] dark:hover:text-[#F4F5F7]'
                     }`}
                   >
                     {isActive && (
                       <motion.span
                         layoutId="navbar-active-pill"
-                        transition={{ type: 'spring', stiffness: 400, damping: 32 }}
-                        className="absolute inset-0 rounded-md bg-neutral-100 dark:bg-neutral-800"
+                        transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                        className="absolute inset-0 rounded-lg bg-[#F3F1EC] dark:bg-[#1D212B]"
                       />
                     )}
                     <span className="relative z-10">{link.label}</span>
@@ -138,29 +144,27 @@ export default function Navbar() {
             </div>
           </div>
 
-          {/* Right Action Rail */}
+          {/* Right Actions */}
           <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
-            {/* Direct Quick Search */}
             <Link
               href="/courses"
-              className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 rounded-md hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+              className="hidden sm:flex items-center gap-2 px-3 py-2 text-sm text-[#4B5563] dark:text-[#9CA3AF] hover:text-[#111318] dark:hover:text-[#F4F5F7] rounded-lg hover:bg-[#F3F1EC] dark:hover:bg-[#1D212B] transition-colors"
             >
-              <Search className="w-3.5 h-3.5" />
+              <Search className="w-4 h-4" />
               <span>Catalog</span>
             </Link>
 
-            {/* Theme Toggle */}
             <button
               type="button"
               onClick={toggleDarkMode}
-              className="p-1.5 rounded-md text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors cursor-pointer"
+              className="p-1.5 sm:p-2 rounded-lg text-[#4B5563] dark:text-[#9CA3AF] hover:bg-[#F3F1EC] dark:hover:bg-[#1D212B] active:scale-[0.97] transition-transform transition-colors cursor-pointer"
               aria-label="Toggle theme"
               title={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
             >
               {darkMode ? (
-                <Sun className="w-4 h-4 text-amber-500" />
+                <Sun className="w-4 h-4 text-amber-400" />
               ) : (
-                <Moon className="w-4 h-4 text-neutral-700" />
+                <Moon className="w-4 h-4 text-[#4B5563]" />
               )}
             </button>
 
@@ -171,24 +175,25 @@ export default function Navbar() {
                   onClick={() => setProfileOpen(!profileOpen)}
                   aria-expanded={profileOpen}
                   aria-haspopup="menu"
-                  className="flex items-center gap-2 p-1 rounded-md border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 hover:border-neutral-300 dark:hover:border-neutral-700 transition-colors cursor-pointer"
+                  className="flex items-center gap-2 p-1.5 rounded-lg border border-[#E7E5E0] dark:border-[#242933] bg-white dark:bg-[#14171D] hover:border-[#C7C3BA] dark:hover:border-[#3E4656] active:scale-[0.98] transition-transform transition-colors cursor-pointer"
                 >
-                  {user.imageUrl ? (
+                  {user.imageUrl && !avatarFailed ? (
                     <img
                       src={user.imageUrl}
                       alt={user.name}
-                      className="w-6 h-6 rounded object-cover"
+                      onError={() => setAvatarFailed(true)}
+                      className="w-6 h-6 rounded-md object-cover"
                     />
                   ) : (
-                    <div className="w-6 h-6 rounded bg-neutral-200 dark:bg-neutral-800 flex items-center justify-center">
-                      <User className="w-3.5 h-3.5 text-neutral-700 dark:text-neutral-300" />
+                    <div className="w-6 h-6 rounded-md bg-[#EFF6FF] dark:bg-[#1D4ED8]/25 text-[#1D4ED8] dark:text-[#93C5FD] flex items-center justify-center text-[11px] font-semibold">
+                      {getInitials(user.name)}
                     </div>
                   )}
-                  <span className="hidden sm:block text-xs font-medium text-neutral-800 dark:text-neutral-200 max-w-[120px] truncate">
+                  <span className="hidden sm:block text-sm font-medium text-[#111318] dark:text-[#F4F5F7] max-w-[120px] truncate">
                     {user.name.split(' ')[0]}
                   </span>
                   <ChevronDown
-                    className={`w-3 h-3 text-neutral-400 transition-transform duration-200 ${
+                    className={`w-3.5 h-3.5 text-[#6B7280] transition-transform duration-200 ${
                       profileOpen ? 'rotate-180' : ''
                     }`}
                   />
@@ -200,35 +205,35 @@ export default function Navbar() {
                       initial={{ opacity: 0, y: 6, scale: 0.98 }}
                       animate={{ opacity: 1, y: 0, scale: 1 }}
                       exit={{ opacity: 0, y: 4, scale: 0.98 }}
-                      transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                      className="absolute right-0 top-full mt-1.5 w-56 bg-white dark:bg-[#18181b] rounded-lg border border-neutral-200 dark:border-neutral-800 shadow-lg overflow-hidden z-50 origin-top-right text-xs"
+                      transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
+                      className="absolute right-0 top-full mt-2 w-60 bg-white dark:bg-[#14171D] rounded-xl border border-[#E7E5E0] dark:border-[#242933] shadow-lg overflow-hidden z-50 origin-top-right text-sm"
                     >
-                      <div className="px-3.5 py-2.5 border-b border-neutral-100 dark:border-neutral-800">
-                        <p className="font-semibold text-neutral-900 dark:text-neutral-100 truncate">
+                      <div className="px-4 py-3 border-b border-[#E7E5E0] dark:border-[#242933]">
+                        <p className="font-semibold text-[#111318] dark:text-[#F4F5F7] truncate">
                           {user.name}
                         </p>
-                        <p className="text-neutral-500 dark:text-neutral-400 truncate text-[11px] mt-0.5">
+                        <p className="text-[#4B5563] dark:text-[#9CA3AF] truncate text-xs mt-0.5">
                           {user.email}
                         </p>
-                        <span className="mt-1 inline-block px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded border border-neutral-200 dark:border-neutral-700">
+                        <span className="mt-1.5 inline-block px-2 py-0.5 text-xs font-medium capitalize bg-[#F3F1EC] dark:bg-[#1D212B] text-[#374151] dark:text-[#D1D5DB] rounded-full">
                           {user.role}
                         </span>
                       </div>
 
-                      <div className="p-1 space-y-0.5">
+                      <div className="p-1.5 space-y-0.5">
                         <Link
                           href={getDashboardHref()}
                           onClick={() => setProfileOpen(false)}
-                          className="flex items-center gap-2 px-3 py-1.5 rounded text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 font-medium transition-colors"
+                          className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F3F1EC] dark:hover:bg-[#1D212B] font-medium transition-colors"
                         >
-                          <LayoutDashboard className="w-3.5 h-3.5 text-neutral-500" /> Dashboard
+                          <LayoutDashboard className="w-4 h-4 text-[#6B7280]" /> Dashboard
                         </Link>
                         <Link
                           href="/profile"
                           onClick={() => setProfileOpen(false)}
-                          className="flex items-center gap-2 px-3 py-1.5 rounded text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 font-medium transition-colors"
+                          className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F3F1EC] dark:hover:bg-[#1D212B] font-medium transition-colors"
                         >
-                          <User className="w-3.5 h-3.5 text-neutral-500" /> Profile &amp; Settings
+                          <User className="w-4 h-4 text-[#6B7280]" /> Profile &amp; Settings
                         </Link>
                         <button
                           type="button"
@@ -236,9 +241,9 @@ export default function Navbar() {
                             setProfileOpen(false);
                             logout();
                           }}
-                          className="w-full flex items-center gap-2 px-3 py-1.5 rounded text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 font-medium cursor-pointer transition-colors"
+                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 font-medium cursor-pointer transition-colors"
                         >
-                          <LogOut className="w-3.5 h-3.5" /> Sign Out
+                          <LogOut className="w-4 h-4" /> Sign out
                         </button>
                       </div>
                     </motion.div>
@@ -249,25 +254,24 @@ export default function Navbar() {
               <div className="flex items-center gap-1.5 sm:gap-2">
                 <Link
                   href="/auth/login"
-                  className="px-2.5 sm:px-3 py-1.5 text-xs font-semibold text-neutral-700 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white transition-colors"
+                  className="px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm font-medium text-[#4B5563] dark:text-[#9CA3AF] hover:text-[#111318] dark:hover:text-[#F4F5F7] transition-colors whitespace-nowrap"
                 >
-                  Log In
+                  Log in
                 </Link>
                 <Link
                   href="/auth/register"
-                  className="btn-primary px-3 sm:px-4 py-1.5 text-xs"
+                  className="btn-primary px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm"
                 >
-                  Get Started
+                  Get started
                 </Link>
               </div>
             )}
 
-            {/* Mobile menu button */}
             <button
               type="button"
               onClick={() => setMenuOpen(!menuOpen)}
               aria-expanded={menuOpen}
-              className="md:hidden p-1.5 rounded-md text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors cursor-pointer"
+              className="md:hidden p-2 rounded-lg text-[#4B5563] dark:text-[#9CA3AF] hover:bg-[#F3F1EC] dark:hover:bg-[#1D212B] transition-colors cursor-pointer"
               aria-label="Toggle menu"
             >
               {menuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -276,17 +280,17 @@ export default function Navbar() {
         </div>
       </div>
 
-      {/* Animated Mobile Drawer */}
+      {/* GPU-Composited Mobile Drawer */}
       <AnimatePresence>
         {menuOpen && (
           <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-            className="md:hidden overflow-hidden border-t border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#09090b]"
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
+            className="md:hidden border-t border-[#E7E5E0] dark:border-[#242933] bg-[#FAF9F6] dark:bg-[#0D0F12]"
           >
-            <div className="px-4 py-3 space-y-1 text-xs">
+            <div className="px-4 py-4 space-y-1.5 text-sm">
               {NAV_LINKS.map((link) => {
                 const isActive = pathname === link.href;
                 return (
@@ -294,10 +298,10 @@ export default function Navbar() {
                     key={link.href}
                     href={link.href}
                     onClick={() => setMenuOpen(false)}
-                    className={`block px-3 py-2 rounded-md font-medium transition-colors ${
+                    className={`block px-3.5 py-2.5 rounded-lg font-medium transition-colors ${
                       isActive
-                        ? 'bg-neutral-100 dark:bg-neutral-800 text-neutral-900 dark:text-white font-semibold'
-                        : 'text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800'
+                        ? 'bg-[#F3F1EC] dark:bg-[#1D212B] text-[#111318] dark:text-[#F4F5F7] font-semibold'
+                        : 'text-[#4B5563] dark:text-[#9CA3AF] hover:bg-[#F3F1EC] dark:hover:bg-[#1D212B]'
                     }`}
                   >
                     {link.label}
@@ -307,34 +311,34 @@ export default function Navbar() {
               <Link
                 href="/dashboard-preview"
                 onClick={() => setMenuOpen(false)}
-                className="block px-3 py-2 rounded-md font-medium text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+                className="block px-3.5 py-2.5 rounded-lg font-medium text-[#4B5563] dark:text-[#9CA3AF] hover:bg-[#F3F1EC] dark:hover:bg-[#1D212B] transition-colors"
               >
-                Interactive Sandbox
+                Interactive sandbox
               </Link>
-              <div className="pt-2 mt-2 border-t border-neutral-200 dark:border-neutral-800 flex items-center gap-2">
+              <div className="pt-3 mt-3 border-t border-[#E7E5E0] dark:border-[#242933] flex items-center gap-2.5">
                 {user ? (
                   <Link
                     href={getDashboardHref()}
                     onClick={() => setMenuOpen(false)}
-                    className="btn-primary flex-1 text-xs"
+                    className="btn-primary flex-1 text-sm"
                   >
-                    Open Dashboard
+                    Open dashboard
                   </Link>
                 ) : (
                   <>
                     <Link
                       href="/auth/login"
                       onClick={() => setMenuOpen(false)}
-                      className="btn-secondary flex-1 text-xs"
+                      className="btn-secondary flex-1 text-sm"
                     >
-                      Log In
+                      Log in
                     </Link>
                     <Link
                       href="/auth/register"
                       onClick={() => setMenuOpen(false)}
-                      className="btn-primary flex-1 text-xs"
+                      className="btn-primary flex-1 text-sm"
                     >
-                      Create Account
+                      Create account
                     </Link>
                   </>
                 )}

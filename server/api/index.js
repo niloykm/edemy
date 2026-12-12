@@ -43,9 +43,14 @@ module.exports = async (req, res) => {
   } catch (err) {
     console.error('Serverless bootstrap error:', err);
     if (!res.headersSent) {
-      res.statusCode = 500;
+      res.statusCode = 503;
       res.setHeader('Content-Type', 'application/json');
-      res.end(JSON.stringify({ message: 'Internal server error' }));
+      res.end(
+        JSON.stringify({
+          status: 'paused',
+          message: 'Backend service is waking up or temporarily unavailable. Please retry shortly.',
+        }),
+      );
     }
   }
 };
