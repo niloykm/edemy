@@ -1,14 +1,21 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Check, ChevronDown } from 'lucide-react';
+import { motion, useMotionValueEvent, useSpring } from 'motion/react';
+import { Check, ChevronDown, ArrowRight } from 'lucide-react';
+import { GLIDE_SPRING, useSafeReducedMotion } from '@/lib/motion';
+
+type BillingCadence = 'monthly' | 'annual';
 
 interface Tier {
+  index: string;
   name: string;
-  badge?: string;
-  price: string;
-  billing: string;
+  tag?: string;
+  monthlyPrice: number;
+  annualPrice: number;
+  monthlyNote: string;
+  annualNote: string;
   description: string;
   features: string[];
   cta: string;
@@ -18,56 +25,65 @@ interface Tier {
 
 const TIERS: Tier[] = [
   {
+    index: '01',
     name: 'Free Starter',
-    price: '$0',
-    billing: 'Free forever • No credit card needed',
+    monthlyPrice: 0,
+    annualPrice: 0,
+    monthlyNote: 'Free forever · no card required',
+    annualNote: 'Free forever · no card required',
     description:
-      'Explore Lesson 1 of any course, download starter study guides, and join our global learning community.',
+      'Explore Lesson 1 of every monograph, download starter study guides, and join peer study discussions.',
     features: [
-      'Free Lesson 1 previews across 2,400+ courses',
+      'Lesson 1 previews across 2,400+ courses',
       'Downloadable study guides & concept maps',
-      'Ndemy Community forums & study groups',
-      'Interactive module knowledge checks',
+      'Community reading rooms & forums',
+      'Starter module knowledge checks',
     ],
     cta: 'Start learning free',
     ctaLink: '/courses',
     highlighted: false,
   },
   {
+    index: '02',
     name: 'Ndemy Plus',
-    badge: 'Most Popular',
-    price: '$19',
-    billing: 'per month • or $180 billed annually',
+    tag: 'Recommended',
+    monthlyPrice: 19,
+    annualPrice: 15,
+    monthlyNote: 'per month · cancel anytime',
+    annualNote: 'per month · billed $180 annually',
     description:
-      'Unlimited access to every self-paced course across business, tech, design, languages, and science — plus verified certificates.',
+      'Unlimited access to all self-paced monographs across business, design, technology, languages, and science.',
     features: [
-      'Unlimited access to all 2,400+ courses & new releases',
-      'Unlimited interactive quizzes & practice workbooks',
-      'Downloadable PDF guides, templates & audio lessons',
-      'Verified completion certificates for LinkedIn & resumes',
-      'Learn on desktop or mobile at your own pace',
+      'All 2,400+ monographs & new releases',
+      'Full interactive quizzes & workbooks',
+      'PDF guides, templates & audio deep-dives',
+      'Verified completion certificates',
+      'Desktop & mobile reading sync',
       'Priority instructor Q&A access',
     ],
-    cta: 'Get Ndemy Plus',
+    cta: 'Begin Ndemy Plus',
     ctaLink: '/auth/register',
     highlighted: true,
   },
   {
-    name: 'Live Cohort & Mentorship',
-    badge: 'Limited to 25 / cohort',
-    price: '$299',
-    billing: 'one-time payment per 6-week cohort',
+    index: '03',
+    name: 'Live Cohort',
+    tag: '25 seats max',
+    monthlyPrice: 299,
+    annualPrice: 249,
+    monthlyNote: 'per 6-week cohort · standard rate',
+    annualNote: 'per 6-week cohort · Plus member rate',
     description:
-      'Guided 6-week interactive cohorts with live instructor classes, peer workshops, and personalized project feedback.',
+      'Guided 6-week interactive cohorts with live seminars, peer studio critiques, and direct capstone feedback.',
     features: [
-      'Everything in Ndemy Plus included',
-      '6 weeks of live interactive classes & Q&A',
-      'Personalized feedback on your capstone project',
-      'Small-group accountability & study sessions',
-      'Career & portfolio review with industry mentors',
-      'In-person workshop invitations where available',
+      'Everything inside Ndemy Plus included',
+      '6 weeks of live seminars & Q&A clinics',
+      'Written feedback on your capstone',
+      'Small-group accountability reviews',
+      'Portfolio & career review sessions',
+      'Priority workshop invitations',
     ],
-    cta: 'Explore live classes',
+    cta: 'Explore live cohorts',
     ctaLink: '/live-classes',
     highlighted: false,
   },
@@ -75,38 +91,80 @@ const TIERS: Tier[] = [
 
 const FAQS = [
   {
+    index: '01',
     question: 'How is Ndemy different from other online course platforms?',
     answer:
-      'Ndemy brings together the breadth of Udemy, the structured rigor of Coursera, and the interactive clarity of Khan Academy in one calm, distraction-free platform — offering video, audio, downloadable PDFs, live classes, and in-person workshops.',
+      'Ndemy pairs structured curriculum rigor with calm editorial readability — combining video lectures, audio deep-dives, downloadable PDF workbooks, live online cohorts, and in-person workshops without marketplace clutter.',
   },
   {
+    index: '02',
     question: 'Can I learn entirely at my own pace or do I need to attend live sessions?',
     answer:
-      'All self-paced courses and Ndemy Plus modules are 100% on-demand so you can learn whenever it fits your schedule. If you prefer real-time interaction, you can join our Live Online Classes or In-Person Workshops.',
+      'All self-paced monographs and Ndemy Plus modules are 100% on-demand. Whenever you want real-time critique and peer discussion, you can opt into a Live Online Cohort or In-Person Workshop.',
   },
   {
+    index: '03',
     question: 'Do I receive a certificate when I finish a course?',
     answer:
-      'Yes! Every completed course in Ndemy Plus or individual course purchase includes a verified digital certificate you can share directly on LinkedIn, your resume, or with your employer.',
+      'Yes. Every completed monograph on Ndemy Plus or individual enrollment includes a verified digital certificate suitable for LinkedIn, resumes, and employer L&D records.',
   },
   {
+    index: '04',
     question: 'Can I preview a course before enrolling?',
     answer:
-      'Absolutely. Lesson 1 of every course is available as a free preview, and you can inspect the full syllabus, instructor bio, and included resources before you enroll.',
+      'Yes. Lesson 1 of every course is available to preview free of charge, and you can inspect the full module index, deliverable summary, and instructor credentials before enrolling.',
   },
   {
+    index: '05',
     question: 'What subjects are available on Ndemy?',
     answer:
-      'Ndemy covers Business & Finance, Data & AI, UI/UX & Creative Design, Software & Technology, Marketing, Languages, Science & Math, and Personal Development.',
+      'Ndemy covers Business & Finance, Data & AI, UI/UX & Creative Design, Software Architecture, Marketing, Languages, Science & Humanities, and Executive Communication.',
   },
   {
+    index: '06',
     question: 'Can I expense Ndemy through my employer or school?',
     answer:
-      'Yes! Many learners use their company L&D stipend or university education budget. We provide itemized receipts and invoices immediately after checkout.',
+      'Yes. Many learners use company L&D stipends or university study budgets. Itemized receipts and invoices are issued immediately after checkout.',
   },
 ];
 
+function RollingPrice({
+  amount,
+  reducedMotion,
+}: {
+  amount: number;
+  reducedMotion: boolean;
+}) {
+  const spring = useSpring(amount, {
+    stiffness: 260,
+    damping: 30,
+    mass: 0.8,
+  });
+  const [display, setDisplay] = useState<number>(amount);
+
+  useEffect(() => {
+    if (reducedMotion) {
+      spring.jump(amount);
+      setDisplay(amount);
+    } else {
+      spring.set(amount);
+    }
+  }, [amount, reducedMotion, spring]);
+
+  useMotionValueEvent(spring, 'change', (latest) => {
+    setDisplay(Math.round(latest));
+  });
+
+  return (
+    <span className="font-mono text-4xl sm:text-[42px] leading-none font-semibold tracking-[-0.03em] tabular-nums text-[var(--text-primary)]">
+      ${display}
+    </span>
+  );
+}
+
 export default function PricingAndFAQ() {
+  const reducedMotion = useSafeReducedMotion();
+  const [billing, setBilling] = useState<BillingCadence>('annual');
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
 
   const toggleFaq = (idx: number) => {
@@ -114,122 +172,210 @@ export default function PricingAndFAQ() {
   };
 
   return (
-    <section className="py-20 sm:py-28 border-b border-[#E7E5E0] dark:border-[#242933] bg-white dark:bg-[#14171D] transition-colors">
+    <section
+      id="tuition"
+      className="py-20 sm:py-24 lg:py-28 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]"
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center max-w-[60ch] mx-auto space-y-3 mb-16">
-          <span className="inline-block text-xs font-medium text-[#1D4ED8] dark:text-[#60A5FA]">
-            Simple, flexible plans
-          </span>
-          <h2 className="font-display text-2xl sm:text-4xl font-bold tracking-tight text-[#111318] dark:text-[#F4F5F7]">
-            Invest in skills that move your life and career forward.
-          </h2>
-          <p className="text-sm sm:text-base text-[#4B5563] dark:text-[#9CA3AF] leading-[1.65]">
-            Start for free, unlock unlimited learning with Ndemy Plus, or join an interactive live
-            cohort.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-7 mb-24 items-stretch">
-          {TIERS.map((tier) => (
-            <div
-              key={tier.name}
-              className={`rounded-2xl border flex flex-col justify-between p-7 sm:p-8 transition-colors ${
-                tier.highlighted
-                  ? 'border-[#1D4ED8] dark:border-[#3B82F6] bg-[#FAF9F6] dark:bg-[#0D0F12] ring-1 ring-[#1D4ED8] dark:ring-[#3B82F6]'
-                  : 'border-[#E7E5E0] dark:border-[#242933] bg-[#FAF9F6] dark:bg-[#0D0F12]'
-              }`}
-            >
-              <div>
-                <div className="flex items-center justify-between gap-2 mb-3">
-                  <h3 className="font-display font-bold text-lg text-[#111318] dark:text-[#F4F5F7]">
-                    {tier.name}
-                  </h3>
-                  {tier.badge && (
-                    <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#EFF6FF] dark:bg-[#1D4ED8]/20 text-[#1D4ED8] dark:text-[#93C5FD]">
-                      {tier.badge}
-                    </span>
-                  )}
-                </div>
-
-                <p className="text-sm text-[#4B5563] dark:text-[#9CA3AF] leading-[1.65] mb-6">
-                  {tier.description}
-                </p>
-
-                <div className="mb-6 pb-6 border-b border-[#E7E5E0] dark:border-[#242933]">
-                  <div className="flex items-baseline gap-1">
-                    <span className="font-display text-3xl sm:text-4xl font-bold tracking-tight tabular-nums text-[#111318] dark:text-[#F4F5F7]">
-                      {tier.price}
-                    </span>
-                  </div>
-                  <div className="text-xs text-[#6B7280] font-mono mt-1.5">{tier.billing}</div>
-                </div>
-
-                <ul className="space-y-3 text-sm text-[#4B5563] dark:text-[#9CA3AF] mb-8">
-                  {tier.features.map((feature, i) => (
-                    <li key={i} className="flex items-start gap-2.5">
-                      <Check className="w-4 h-4 text-[#059669] dark:text-[#10B981] mt-0.5 flex-shrink-0" />
-                      <span>{feature}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <Link
-                href={tier.ctaLink}
-                className={`w-full text-center py-3 px-4 rounded-lg text-sm font-semibold block ${
-                  tier.highlighted ? 'btn-primary' : 'btn-secondary'
-                }`}
-              >
-                {tier.cta}
-              </Link>
-            </div>
-          ))}
-        </div>
-
-        <div className="max-w-3xl mx-auto pt-12 border-t border-[#E7E5E0] dark:border-[#242933]">
-          <div className="text-center space-y-2 mb-10">
-            <h3 className="font-display text-2xl font-bold text-[#111318] dark:text-[#F4F5F7]">
-              Frequently asked questions
-            </h3>
-            <p className="text-sm text-[#4B5563] dark:text-[#9CA3AF]">
-              Everything you need to know about courses, certificates, and live classes.
+        {/* Header + Billing Cadence Toggle */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+          <div className="space-y-3 max-w-[60ch]">
+            <span className="font-mono text-xs tabular-nums text-[var(--accent)] font-medium block">
+              06 / Tuition ledger
+            </span>
+            <h2 className="font-display text-[clamp(1.9rem,3.6vw,2.85rem)] font-medium tracking-[-0.025em] leading-[1.1] text-[var(--text-primary)]">
+              Transparent tuition for every stage of study.
+            </h2>
+            <p className="text-sm sm:text-base text-[var(--text-muted)] leading-[1.65]">
+              Start free with Lesson 1 previews, unlock the full monograph index with Ndemy Plus,
+              or join a mentored live cohort.
             </p>
           </div>
 
-          <div className="space-y-3">
+          <div
+            role="tablist"
+            aria-label="Billing cadence"
+            className="inline-flex items-center p-1 rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] self-start md:self-auto"
+          >
+            {(
+              [
+                { id: 'monthly', label: 'Monthly' },
+                { id: 'annual', label: 'Annual · save 21%' },
+              ] as const
+            ).map((opt) => {
+              const isActive = billing === opt.id;
+              return (
+                <motion.button
+                  key={opt.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  whileTap={reducedMotion ? undefined : { scale: 0.98 }}
+                  onClick={() => setBilling(opt.id)}
+                  className={`relative min-h-[44px] px-4 rounded-[4px] font-mono text-xs tabular-nums whitespace-nowrap transition-colors cursor-pointer ${
+                    isActive
+                      ? 'text-[var(--accent-ink)] font-semibold'
+                      : 'text-[var(--text-muted)] font-medium hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  {isActive && (
+                    <motion.span
+                      layoutId="pricing-billing-toggle"
+                      transition={reducedMotion ? { duration: 0 } : GLIDE_SPRING}
+                      aria-hidden="true"
+                      className="absolute inset-0 rounded-[4px] bg-[var(--accent)] pointer-events-none"
+                    />
+                  )}
+                  <span className="relative z-10">{opt.label}</span>
+                </motion.button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Architectural Hairline Pricing Columns */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 border border-[var(--border-subtle)] rounded-[8px] bg-[var(--bg-canvas)] divide-y md:divide-y-0 md:divide-x divide-[var(--border-subtle)] overflow-hidden mb-20 sm:mb-24">
+          {TIERS.map((tier) => {
+            const activePrice =
+              billing === 'annual' ? tier.annualPrice : tier.monthlyPrice;
+            const activeNote =
+              billing === 'annual' ? tier.annualNote : tier.monthlyNote;
+
+            return (
+              <div
+                key={tier.name}
+                className={`p-6 sm:p-8 flex flex-col justify-between gap-8 ${
+                  tier.highlighted
+                    ? 'bg-[var(--bg-surface)] border-t-2 border-t-[var(--accent)]'
+                    : 'bg-[var(--bg-canvas)]'
+                }`}
+              >
+                <div className="space-y-6">
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between gap-2 font-mono text-xs tabular-nums">
+                      <span className="text-[var(--text-muted)]">{tier.index}</span>
+                      {tier.tag && (
+                        <span
+                          className={
+                            tier.highlighted
+                              ? 'text-[var(--accent)] font-semibold'
+                              : 'text-[var(--text-muted)]'
+                          }
+                        >
+                          {tier.tag}
+                        </span>
+                      )}
+                    </div>
+
+                    <h3 className="font-display text-2xl font-medium tracking-[-0.02em] text-[var(--text-primary)]">
+                      {tier.name}
+                    </h3>
+
+                    <p className="text-sm text-[var(--text-muted)] leading-[1.6]">
+                      {tier.description}
+                    </p>
+                  </div>
+
+                  <div className="py-5 border-y border-[var(--border-subtle)] space-y-2">
+                    <div className="flex items-baseline gap-2">
+                      <RollingPrice
+                        amount={activePrice}
+                        reducedMotion={reducedMotion}
+                      />
+                    </div>
+                    <div className="font-mono text-xs tabular-nums text-[var(--text-muted)]">
+                      {activeNote}
+                    </div>
+                  </div>
+
+                  <ul className="space-y-3 text-sm text-[var(--text-primary)]">
+                    {tier.features.map((feature, i) => (
+                      <li key={i} className="flex items-start gap-2.5 leading-[1.5]">
+                        <Check
+                          className="w-4 h-4 text-[var(--signal)] mt-0.5 flex-shrink-0"
+                          strokeWidth={2.25}
+                        />
+                        <span>{feature}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <motion.div whileTap={reducedMotion ? undefined : { scale: 0.98 }}>
+                  <Link
+                    href={tier.ctaLink}
+                    className={`w-full min-h-[48px] text-sm ${
+                      tier.highlighted ? 'btn-primary' : 'btn-secondary'
+                    }`}
+                  >
+                    <span>{tier.cta}</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </Link>
+                </motion.div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Clean Hairline FAQ Accordion */}
+        <div
+          id="faq"
+          className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start pt-4"
+        >
+          <div className="lg:col-span-4 space-y-3">
+            <span className="font-mono text-xs tabular-nums text-[var(--accent)] font-medium block">
+              07 / Reference FAQ
+            </span>
+            <h3 className="font-display text-2xl sm:text-3xl font-medium tracking-[-0.02em] leading-[1.15] text-[var(--text-primary)]">
+              Frequently asked questions.
+            </h3>
+            <p className="text-sm text-[var(--text-muted)] leading-[1.65] max-w-[38ch]">
+              Key details about course previews, self-paced access, certificates, and employer
+              reimbursement.
+            </p>
+          </div>
+
+          <div className="lg:col-span-8 border-y border-[var(--border-subtle)] divide-y divide-[var(--border-subtle)]">
             {FAQS.map((faq, idx) => {
               const isOpen = openFaqIndex === idx;
               return (
-                <div
-                  key={idx}
-                  className="rounded-xl border border-[#E7E5E0] dark:border-[#242933] bg-[#FAF9F6] dark:bg-[#0D0F12] overflow-hidden transition-colors"
-                >
-                  <button
+                <div key={faq.index}>
+                  <motion.button
                     type="button"
+                    whileTap={reducedMotion ? undefined : { scale: 0.995 }}
                     aria-expanded={isOpen}
                     onClick={() => toggleFaq(idx)}
-                    className="w-full p-5 text-left flex items-center justify-between gap-4 hover:bg-white/60 dark:hover:bg-[#14171D]/60 transition-colors cursor-pointer"
+                    className="w-full min-h-[56px] py-4 sm:py-5 text-left flex items-center justify-between gap-4 hover:text-[var(--accent)] transition-colors cursor-pointer"
                   >
-                    <span className="font-semibold text-sm sm:text-base text-[#111318] dark:text-[#F4F5F7]">
-                      {faq.question}
-                    </span>
-                    <div className="w-6 h-6 rounded-lg bg-white dark:bg-[#14171D] border border-[#E7E5E0] dark:border-[#242933] flex items-center justify-center text-[#4B5563] dark:text-[#9CA3AF] flex-shrink-0">
+                    <div className="flex items-baseline gap-4 min-w-0">
+                      <span className="font-mono text-xs tabular-nums text-[var(--text-muted)] flex-shrink-0">
+                        {faq.index}
+                      </span>
+                      <span className="font-display text-base sm:text-lg font-medium text-[var(--text-primary)] leading-snug">
+                        {faq.question}
+                      </span>
+                    </div>
+                    <span
+                      aria-hidden="true"
+                      className="w-8 h-8 rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] flex items-center justify-center text-[var(--text-muted)] flex-shrink-0"
+                    >
                       <ChevronDown
-                        className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                        className={`w-4 h-4 transition-transform duration-200 ${
                           isOpen ? 'rotate-180' : ''
                         }`}
                       />
-                    </div>
-                  </button>
+                    </span>
+                  </motion.button>
+
                   <div
                     className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${
                       isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
                     }`}
                   >
                     <div className="overflow-hidden">
-                      <div className="px-5 pb-5 pt-3 text-sm text-[#4B5563] dark:text-[#9CA3AF] leading-[1.68] border-t border-[#E7E5E0] dark:border-[#242933]">
+                      <p className="pb-5 pl-8 sm:pl-9 pr-4 text-sm text-[var(--text-muted)] leading-[1.68] max-w-[65ch]">
                         {faq.answer}
-                      </div>
+                      </p>
                     </div>
                   </div>
                 </div>

@@ -3,11 +3,18 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'motion/react';
-import { CheckCircle2, ArrowUpRight, Star, Layers } from 'lucide-react';
+import { Check, ArrowUpRight, Star } from 'lucide-react';
 import { getInitials } from '@/lib/courseMedia';
+import {
+  EDITORIAL_EASE,
+  GLIDE_SPRING,
+  useSafeReducedMotion,
+} from '@/lib/motion';
 
 interface LearnerOutcome {
   id: string;
+  code: string;
+  shortTab: string;
   title: string;
   category: string;
   skills: string[];
@@ -18,7 +25,6 @@ interface LearnerOutcome {
     roleBefore: string;
     roleAfter: string;
     company: string;
-    avatar: string;
     quote: string;
   };
 }
@@ -26,196 +32,209 @@ interface LearnerOutcome {
 const OUTCOMES: LearnerOutcome[] = [
   {
     id: 'business-strategy',
+    code: 'ND-101',
+    shortTab: 'Business',
     title: 'SaaS Financial Model & Series-A Growth Plan',
     category: 'Business & Finance',
-    skills: ['Financial Modeling', 'Unit Economics', 'Pitch Strategy', 'Excel', 'Forecasting'],
+    skills: ['Financial Modeling', 'Unit Economics', 'Pitch Strategy', 'Forecasting'],
     metrics: [
-      { label: 'Revenue Model Accuracy', value: '36-Month Forecast' },
-      { label: 'Funding Outcome', value: '$2.4M Seed Raised' },
-      { label: 'Course Rating', value: '5.0 / 5.0' },
+      { label: 'Model Horizon', value: '36 Months' },
+      { label: 'Capital Raised', value: '$2.4M Seed' },
+      { label: 'Track Rating', value: '5.0 / 5.0' },
     ],
     summary:
-      'Built a complete three-statement financial model, cohort retention forecast, and investor-ready pitch deck as the final capstone project.',
+      'Built a complete three-statement financial model, cohort retention forecast, and investor-ready narrative deck as the final capstone monograph.',
     learner: {
       name: 'Maya Patel',
       roleBefore: 'Marketing Analyst',
       roleAfter: 'Head of Growth',
       company: 'FinFlow',
-      avatar:
-        'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=120&auto=format&fit=crop&q=80',
       quote:
-        'The Business Strategy & Financial Modeling track gave me the confidence to own our board deck and unit economics. I was promoted to Head of Growth two months after completing my capstone.',
+        'The Business Strategy & Financial Modeling track gave me the clarity to own our board deck and unit economics. I moved into Head of Growth two months after completing my capstone.',
     },
   },
   {
     id: 'product-design',
+    code: 'ND-204',
+    shortTab: 'Design',
     title: 'Complete Brand Identity & Mobile Design System',
     category: 'Design & Creative',
-    skills: ['UI/UX Design', 'Figma', 'Typography', 'Design Systems', 'Prototyping'],
+    skills: ['UI/UX Design', 'Figma', 'Typography', 'Design Systems'],
     metrics: [
-      { label: 'Component Library', value: '64 Components' },
-      { label: 'Accessibility Score', value: 'WCAG AA 100%' },
-      { label: 'Portfolio Impact', value: '3 Job Offers' },
+      { label: 'Component Library', value: '64 Specs' },
+      { label: 'Accessibility', value: 'WCAG AA' },
+      { label: 'Offers Received', value: '03 Offers' },
     ],
     summary:
-      'Designed an end-to-end mobile banking experience with user research synthesis, interactive Figma prototypes, and a documented token system.',
+      'Designed an end-to-end mobile banking interface with user research synthesis, interactive prototypes, and a documented dual-theme token specification.',
     learner: {
       name: 'Lucas Meyer',
       roleBefore: 'Graphic Designer',
       roleAfter: 'Lead Product Designer',
       company: 'StudioNord',
-      avatar:
-        'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=120&auto=format&fit=crop&q=80',
       quote:
-        'Moving from static graphics to interactive product design felt overwhelming until I took the Ndemy design curriculum. The instructor critiques on my portfolio project made all the difference.',
+        'Shifting from static graphics to interactive product systems felt daunting until the Ndemy design curriculum. The studio critiques on my case study changed my trajectory.',
     },
   },
   {
     id: 'data-analytics',
+    code: 'ND-307',
+    shortTab: 'Data & AI',
     title: 'Retail Demand Forecasting & Executive Dashboard',
     category: 'Data & Analytics',
-    skills: ['Data Analysis', 'SQL', 'Python', 'Tableau', 'Statistics'],
+    skills: ['Data Analysis', 'SQL', 'Python', 'Statistics'],
     metrics: [
-      { label: 'Inventory Waste Cut', value: '-28%' },
-      { label: 'Dashboard Speed', value: 'Real-time KPIs' },
-      { label: 'Time Saved Weekly', value: '12 hrs/week' },
+      { label: 'Waste Reduced', value: '-28%' },
+      { label: 'Rows Analyzed', value: '500K+' },
+      { label: 'Time Saved', value: '12h / wk' },
     ],
     summary:
-      'Analyzed 500k+ retail transactions to build an automated demand-forecasting model and an interactive executive KPI dashboard.',
+      'Analyzed over 500k retail transactions to build an automated demand-forecasting pipeline and an executive KPI ledger used in weekly planning.',
     learner: {
       name: 'Priya Sharma',
       roleBefore: 'Operations Coordinator',
       roleAfter: 'Senior Data Analyst',
       company: 'RetailPulse',
-      avatar:
-        'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=120&auto=format&fit=crop&q=80',
       quote:
-        'I started with zero analytics background. The step-by-step lessons and downloadable datasets helped me build a real forecasting project I used directly at work.',
+        'I arrived with zero analytics background. The structured lessons and downloadable datasets helped me ship a live forecasting tool my leadership team still uses every week.',
     },
   },
   {
     id: 'leadership-comm',
+    code: 'ND-102',
+    shortTab: 'Leadership',
     title: 'Executive Keynote & Cross-Functional Team Playbook',
     category: 'Leadership & Communication',
     skills: ['Public Speaking', 'Storytelling', 'Team Leadership', 'Negotiation'],
     metrics: [
-      { label: 'Stakeholder Buy-In', value: '96% Approval' },
-      { label: 'Team Velocity', value: '+34% Delivery' },
-      { label: 'Cohort Feedback', value: 'Top 5% Presenter' },
+      { label: 'Stakeholder Buy-In', value: '96%' },
+      { label: 'Team Delivery', value: '+34%' },
+      { label: 'Cohort Rank', value: 'Top 5%' },
     ],
     summary:
-      'Crafted a persuasive executive presentation framework and an actionable onboarding playbook for scaling remote teams.',
+      'Crafted a concise executive briefing framework and an actionable onboarding playbook for distributed cross-functional engineering teams.',
     learner: {
       name: 'Daniel Okafor',
       roleBefore: 'Team Lead',
       roleAfter: 'Director of Operations',
       company: 'BrightPath',
-      avatar:
-        'https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?w=120&auto=format&fit=crop&q=80',
       quote:
-        'The live workshop feedback on my presentation delivery completely changed how I communicate with executives and lead multi-department initiatives.',
+        'Live workshop feedback on my delivery reshaped how I communicate with executives and align multi-department initiatives under tight deadlines.',
     },
   },
 ];
 
 export default function ProjectShowcase() {
+  const reducedMotion = useSafeReducedMotion();
   const [selectedId, setSelectedId] = useState<string>('business-strategy');
-  const [avatarFailed, setAvatarFailed] = useState<Record<string, boolean>>({});
   const project = OUTCOMES.find((p) => p.id === selectedId) || OUTCOMES[0];
 
   return (
-    <section className="py-20 sm:py-28 border-b border-[#E7E5E0] dark:border-[#242933] bg-[#FAF9F6] dark:bg-[#0D0F12] transition-colors">
+    <section
+      id="outcomes"
+      className="py-20 sm:py-24 lg:py-28 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]"
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="max-w-[65ch] space-y-3 mb-12">
-          <span className="inline-block text-xs font-medium text-[#1D4ED8] dark:text-[#60A5FA]">
-            Learner outcomes &amp; capstones
-          </span>
-          <h2 className="font-display text-2xl sm:text-4xl font-bold tracking-tight text-[#111318] dark:text-[#F4F5F7]">
-            What our learners actually create and achieve.
-          </h2>
-          <p className="text-sm sm:text-base text-[#4B5563] dark:text-[#9CA3AF] leading-[1.65]">
-            Whether you are launching a business, switching careers, or mastering a creative craft,
-            Ndemy courses culminate in real-world outcomes.
-          </p>
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
+          <div className="space-y-3 max-w-[65ch]">
+            <span className="font-mono text-xs tabular-nums text-[var(--accent)] font-medium block">
+              05 / Learner outcomes
+            </span>
+            <h2 className="font-display text-[clamp(1.9rem,3.6vw,2.85rem)] font-medium tracking-[-0.025em] leading-[1.1] text-[var(--text-primary)]">
+              What serious learners build and achieve.
+            </h2>
+            <p className="text-sm sm:text-base text-[var(--text-muted)] leading-[1.65]">
+              Every track finishes with a tangible piece of work reviewed against clear standards.
+            </p>
+          </div>
         </div>
 
+        {/* Hairline Discipline Filter Tabs */}
         <div
           role="tablist"
-          aria-label="Learner outcomes"
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-10"
+          aria-label="Learner outcome disciplines"
+          className="grid grid-cols-2 lg:grid-cols-4 border border-[var(--border-subtle)] rounded-[6px] bg-[var(--bg-surface)] divide-y lg:divide-y-0 divide-x divide-[var(--border-subtle)] overflow-hidden mb-8"
         >
           {OUTCOMES.map((p) => {
             const isActive = selectedId === p.id;
             return (
-              <button
+              <motion.button
                 key={p.id}
                 type="button"
                 role="tab"
                 aria-selected={isActive}
+                whileTap={reducedMotion ? undefined : { scale: 0.99 }}
                 onClick={() => setSelectedId(p.id)}
-                className={`relative p-4 rounded-xl border text-left transition-colors cursor-pointer ${
+                className={`relative min-h-[68px] p-4 text-left flex flex-col justify-between gap-1.5 transition-colors cursor-pointer ${
                   isActive
-                    ? 'border-[#1D4ED8] dark:border-[#3B82F6] text-[#111318] dark:text-[#F4F5F7]'
-                    : 'border-[#E7E5E0] dark:border-[#242933] bg-white dark:bg-[#14171D] text-[#4B5563] dark:text-[#9CA3AF] hover:border-[#C7C3BA] dark:hover:border-[#3E4656]'
+                    ? 'text-[var(--text-primary)]'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-subtle)]'
                 }`}
               >
                 {isActive && (
                   <motion.span
-                    layoutId="outcome-tab-active-bg"
-                    transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-                    className="absolute inset-0 rounded-xl bg-white dark:bg-[#14171D] ring-1 ring-[#1D4ED8] dark:ring-[#3B82F6] pointer-events-none"
+                    layoutId="outcome-tab-active"
+                    transition={reducedMotion ? { duration: 0 } : GLIDE_SPRING}
+                    aria-hidden="true"
+                    className="absolute inset-0 bg-[var(--bg-surface-subtle)] border-b-2 border-b-[var(--accent)] pointer-events-none"
                   />
                 )}
-                <div className="relative z-10 text-xs font-medium text-[#1D4ED8] dark:text-[#60A5FA]">
-                  {p.category}
+                <div className="relative z-10 flex items-center justify-between gap-2 font-mono text-[11px] sm:text-xs tabular-nums">
+                  <span className={isActive ? 'text-[var(--accent)] font-semibold' : ''}>
+                    {p.shortTab}
+                  </span>
+                  <span className="text-[var(--text-muted)]">{p.code}</span>
                 </div>
-                <div className="relative z-10 font-display text-sm font-semibold mt-1 line-clamp-1">
-                  {p.title}
+                <div className="relative z-10 font-display text-sm font-medium line-clamp-1">
+                  {p.learner.name}
                 </div>
-                <div className="relative z-10 text-xs text-[#6B7280] mt-1">by {p.learner.name}</div>
-              </button>
+              </motion.button>
             );
           })}
         </div>
 
+        {/* Editorial Split Outcome Sheet */}
         <AnimatePresence mode="wait">
-          <motion.div
+          <motion.article
             key={project.id}
-            initial={{ opacity: 0, y: 8 }}
+            initial={reducedMotion ? { opacity: 1 } : { opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
-            className="rounded-2xl border border-[#E7E5E0] dark:border-[#242933] bg-white dark:bg-[#14171D] overflow-hidden grid grid-cols-1 lg:grid-cols-12"
+            exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
+            transition={{
+              duration: reducedMotion ? 0.01 : 0.22,
+              ease: EDITORIAL_EASE,
+            }}
+            className="rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] overflow-hidden grid grid-cols-1 lg:grid-cols-12"
           >
-            <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between space-y-6 border-b lg:border-b-0 lg:border-r border-[#E7E5E0] dark:border-[#242933]">
+            {/* Left: Capstone Brief & Metrics */}
+            <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between gap-7 border-b lg:border-b-0 lg:border-r border-[var(--border-subtle)]">
               <div className="space-y-4">
-                <div className="flex items-center justify-between gap-4 flex-wrap">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#059669] dark:text-[#10B981]">
-                    <Layers className="w-3.5 h-3.5" />
-                    {project.category} • Capstone project
+                <div className="flex items-center justify-between gap-4 flex-wrap pb-3 border-b border-[var(--border-subtle)]">
+                  <span className="font-mono text-xs tabular-nums text-[var(--signal)] font-medium">
+                    {project.category} · {project.code}
                   </span>
                   <Link
                     href={`/courses?search=${encodeURIComponent(project.skills[0])}`}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#1D4ED8] dark:text-[#60A5FA] hover:underline"
+                    className="inline-flex items-center gap-1 min-h-[44px] -my-2 px-1 text-xs font-semibold text-[var(--accent)] hover:text-[var(--text-primary)] transition-colors"
                   >
                     <span>Explore track</span>
                     <ArrowUpRight className="w-3.5 h-3.5" />
                   </Link>
                 </div>
 
-                <h3 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-[#111318] dark:text-[#F4F5F7]">
+                <h3 className="font-display text-2xl sm:text-[28px] font-medium tracking-[-0.02em] leading-[1.18] text-[var(--text-primary)]">
                   {project.title}
                 </h3>
 
-                <p className="text-sm text-[#4B5563] dark:text-[#9CA3AF] leading-[1.65] max-w-[62ch]">
+                <p className="text-sm sm:text-[15px] text-[var(--text-muted)] leading-[1.65] max-w-[60ch]">
                   {project.summary}
                 </p>
 
                 <div className="flex items-center gap-2 flex-wrap pt-1">
-                  {project.skills.slice(0, 4).map((skill) => (
+                  {project.skills.map((skill) => (
                     <span
                       key={skill}
-                      className="px-2.5 py-1 rounded-full text-xs bg-[#FAF9F6] dark:bg-[#0D0F12] border border-[#E7E5E0] dark:border-[#242933] text-[#4B5563] dark:text-[#9CA3AF]"
+                      className="px-2.5 py-1 rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] font-mono text-[11px] sm:text-xs text-[var(--text-muted)]"
                     >
                       {skill}
                     </span>
@@ -223,11 +242,11 @@ export default function ProjectShowcase() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-6 border-t border-[#E7E5E0] dark:border-[#242933]">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 pt-6 border-t border-[var(--border-subtle)]">
                 {project.metrics.map((m) => (
-                  <div key={m.label}>
-                    <div className="text-xs text-[#6B7280]">{m.label}</div>
-                    <div className="text-base font-bold text-[#111318] dark:text-[#F4F5F7] mt-0.5 tabular-nums">
+                  <div key={m.label} className="space-y-1">
+                    <div className="font-mono text-xs text-[var(--text-muted)]">{m.label}</div>
+                    <div className="font-display text-2xl font-medium tracking-[-0.02em] text-[var(--text-primary)] tabular-nums">
                       {m.value}
                     </div>
                   </div>
@@ -235,64 +254,54 @@ export default function ProjectShowcase() {
               </div>
             </div>
 
-            <div className="lg:col-span-5 p-6 sm:p-8 bg-[#FAF9F6]/60 dark:bg-[#0D0F12]/50 flex flex-col justify-between space-y-6">
-              <div className="space-y-5">
-                <div className="flex items-center gap-3.5">
-                  {project.learner.avatar && !avatarFailed[project.id] ? (
-                    <img
-                      src={project.learner.avatar}
-                      alt={project.learner.name}
-                      onError={() =>
-                        setAvatarFailed((prev) => ({ ...prev, [project.id]: true }))
-                      }
-                      className="w-12 h-12 rounded-full object-cover border border-[#E7E5E0] dark:border-[#242933]"
-                    />
-                  ) : (
-                    <div className="w-12 h-12 rounded-full bg-[#EFF6FF] dark:bg-[#1D4ED8]/25 text-[#1D4ED8] dark:text-[#93C5FD] flex items-center justify-center text-xs font-semibold">
-                      {getInitials(project.learner.name)}
-                    </div>
-                  )}
-                  <div>
-                    <div className="font-semibold text-sm text-[#111318] dark:text-[#F4F5F7]">
+            {/* Right: Editorial Pull-Quote & Typographic Monogram */}
+            <div className="lg:col-span-5 p-6 sm:p-8 bg-[var(--bg-canvas)] flex flex-col justify-between gap-7">
+              <div className="space-y-6">
+                <blockquote className="font-display italic text-lg sm:text-[21px] leading-[1.5] tracking-[-0.01em] text-[var(--text-primary)]">
+                  &ldquo;{project.learner.quote}&rdquo;
+                </blockquote>
+
+                <div className="flex items-center gap-3.5 pt-2">
+                  <div className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-[4px] border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--accent)] font-mono text-xs font-semibold flex items-center justify-center flex-shrink-0">
+                    {getInitials(project.learner.name)}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-sm font-semibold text-[var(--text-primary)] truncate">
                       {project.learner.name}
                     </div>
-                    <div className="text-xs text-[#059669] dark:text-[#10B981] font-medium">
-                      {project.learner.roleAfter} @ {project.learner.company}
+                    <div className="text-xs text-[var(--text-muted)] truncate">
+                      {project.learner.roleAfter} · {project.learner.company}
                     </div>
                   </div>
                 </div>
 
-                <div className="px-3.5 py-2.5 rounded-lg bg-white dark:bg-[#14171D] border border-[#E7E5E0] dark:border-[#242933] text-xs text-[#4B5563] dark:text-[#9CA3AF] flex items-center justify-between gap-2 flex-wrap">
-                  <span>Before: {project.learner.roleBefore}</span>
-                  <span className="text-[#1D4ED8] dark:text-[#60A5FA] font-bold">&rarr;</span>
-                  <span className="font-semibold text-[#111318] dark:text-[#F4F5F7]">
+                <div className="py-2.5 px-3.5 rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] font-mono text-xs text-[var(--text-muted)] flex items-center justify-between gap-2 flex-wrap">
+                  <span>{project.learner.roleBefore}</span>
+                  <span aria-hidden="true" className="text-[var(--accent)] font-semibold">
+                    &rarr;
+                  </span>
+                  <span className="text-[var(--text-primary)] font-medium">
                     {project.learner.roleAfter}
                   </span>
                 </div>
-
-                <blockquote className="text-sm text-[#111318] dark:text-[#F4F5F7] leading-[1.68]">
-                  &ldquo;{project.learner.quote}&rdquo;
-                </blockquote>
               </div>
 
-              <div className="pt-4 border-t border-[#E7E5E0] dark:border-[#242933] flex items-center justify-between text-xs text-[#6B7280]">
-                <span className="flex items-center gap-1.5 text-[#059669] dark:text-[#10B981] font-medium">
-                  <CheckCircle2 className="w-4 h-4" />
-                  Verified graduate review
+              <div className="pt-4 border-t border-[var(--border-subtle)] flex items-center justify-between font-mono text-xs text-[var(--text-muted)]">
+                <span className="inline-flex items-center gap-1.5 text-[var(--signal)] font-medium">
+                  <Check className="w-3.5 h-3.5" strokeWidth={2.25} />
+                  Verified graduate
                 </span>
                 <span
-                  className="flex items-center gap-0.5 text-amber-500"
+                  className="inline-flex items-center gap-0.5 text-[var(--accent)]"
                   aria-label="5 out of 5 stars"
                 >
-                  <Star className="w-3.5 h-3.5 fill-amber-400" />
-                  <Star className="w-3.5 h-3.5 fill-amber-400" />
-                  <Star className="w-3.5 h-3.5 fill-amber-400" />
-                  <Star className="w-3.5 h-3.5 fill-amber-400" />
-                  <Star className="w-3.5 h-3.5 fill-amber-400" />
+                  {[0, 1, 2, 3, 4].map((i) => (
+                    <Star key={i} className="w-3.5 h-3.5 fill-current" />
+                  ))}
                 </span>
               </div>
             </div>
-          </motion.div>
+          </motion.article>
         </AnimatePresence>
       </div>
     </section>

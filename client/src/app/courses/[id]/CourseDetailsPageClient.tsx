@@ -6,7 +6,6 @@ import Link from 'next/link';
 import { motion, AnimatePresence } from 'motion/react';
 import Navbar from '@/components/Navbar';
 import BackendStatusBanner from '@/components/BackendStatusBanner';
-import ScrollProgressBar from '@/components/ScrollProgressBar';
 import { getCourseOutcomes } from '@/components/CourseSyllabusDrawer';
 import { useAuth } from '@/context/AuthContext';
 import {
@@ -463,7 +462,6 @@ export default function CourseDetailsPageClient({
     <div className="min-h-screen bg-[#FAF9F6] dark:bg-[#0D0F12] text-[#111318] dark:text-[#F4F5F7] transition-colors">
       <Navbar />
       <BackendStatusBanner />
-      <ScrollProgressBar />
 
       {statusToast && (
         <div

@@ -4,7 +4,6 @@ import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Navbar from '@/components/Navbar';
 import BackendStatusBanner from '@/components/BackendStatusBanner';
-import ScrollProgressBar from '@/components/ScrollProgressBar';
 import CourseCard from '@/components/CourseCard';
 import VideoPreviewModal from '@/components/VideoPreviewModal';
 import CourseSyllabusDrawer from '@/components/CourseSyllabusDrawer';
@@ -12,6 +11,11 @@ import { Course, SEED_COURSES, ALL_COURSES } from '@/data/coursesData';
 import { mapRemoteCourse } from '@/data/coursesService';
 import { BackendStatus } from '@/lib/apiConfig';
 import { useAuth } from '@/context/AuthContext';
+import {
+  EDITORIAL_EASE,
+  GLIDE_SPRING,
+  useSafeReducedMotion,
+} from '@/lib/motion';
 import {
   Search,
   Filter,
@@ -82,6 +86,7 @@ export default function CoursesPageClient({
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const reducedMotion = useSafeReducedMotion();
   const { api, hasRemoteApi, connectionVersion, reportBackendDegraded } = useAuth();
   const typeParam = forceType || searchParams.get('type') || 'all';
 
@@ -123,8 +128,11 @@ export default function CoursesPageClient({
         if (!cancelled && Array.isArray(res.data) && res.data.length > 0) {
           setCourses(
             res.data.map((c: any) =>
-              mapRemoteCourse(c, typeParam === 'online' || typeParam === 'offline' ? typeParam : 'all'),
-            ),
+              mapRemoteCourse(
+                c,
+                typeParam === 'online' || typeParam === 'offline' ? typeParam : 'all'
+              )
+            )
           );
         }
       })
@@ -165,11 +173,11 @@ export default function CoursesPageClient({
     let pool = [...courses];
     if (typeParam === 'online') {
       pool = pool.filter(
-        (c) => c.type === 'online' || c.lessons?.some((l: any) => l.lessonType === 'online'),
+        (c) => c.type === 'online' || c.lessons?.some((l: any) => l.lessonType === 'online')
       );
     } else if (typeParam === 'offline') {
       pool = pool.filter(
-        (c) => c.type === 'offline' || c.lessons?.some((l: any) => l.lessonType === 'offline'),
+        (c) => c.type === 'offline' || c.lessons?.some((l: any) => l.lessonType === 'offline')
       );
     }
 
@@ -207,11 +215,11 @@ export default function CoursesPageClient({
 
     if (typeParam === 'online') {
       result = result.filter(
-        (c) => c.type === 'online' || c.lessons?.some((l: any) => l.lessonType === 'online'),
+        (c) => c.type === 'online' || c.lessons?.some((l: any) => l.lessonType === 'online')
       );
     } else if (typeParam === 'offline') {
       result = result.filter(
-        (c) => c.type === 'offline' || c.lessons?.some((l: any) => l.lessonType === 'offline'),
+        (c) => c.type === 'offline' || c.lessons?.some((l: any) => l.lessonType === 'offline')
       );
     }
 
@@ -256,17 +264,17 @@ export default function CoursesPageClient({
       result.sort((a, b) => (b.reviewsCount || 0) - (a.reviewsCount || 0));
     } else if (sort === 'newest') {
       result.sort(
-        (a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime(),
+        (a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
       );
     } else if (sort === 'rating') {
       result.sort((a, b) => Number(b.rating || 0) - Number(a.rating || 0));
     } else if (sort === 'price-low') {
       result.sort(
-        (a, b) => Number(a.price ?? a.coursePrice ?? 0) - Number(b.price ?? b.coursePrice ?? 0),
+        (a, b) => Number(a.price ?? a.coursePrice ?? 0) - Number(b.price ?? b.coursePrice ?? 0)
       );
     } else if (sort === 'price-high') {
       result.sort(
-        (a, b) => Number(b.price ?? b.coursePrice ?? 0) - Number(a.price ?? a.coursePrice ?? 0),
+        (a, b) => Number(b.price ?? b.coursePrice ?? 0) - Number(a.price ?? a.coursePrice ?? 0)
       );
     }
 
@@ -293,173 +301,145 @@ export default function CoursesPageClient({
     durationFilter.label !== 'All Durations' ||
     search.trim() !== '';
 
+  const renderFilterOption = (
+    label: string,
+    count: number,
+    isSelected: boolean,
+    onSelect: () => void
+  ) => (
+    <motion.button
+      key={label}
+      type="button"
+      whileTap={reducedMotion ? undefined : { scale: 0.99 }}
+      onClick={onSelect}
+      className={`w-full min-h-[44px] text-left px-3 py-2 rounded-[4px] text-xs transition-colors flex items-center justify-between gap-2 cursor-pointer border ${
+        isSelected
+          ? 'bg-[var(--accent)] border-[var(--accent)] text-[var(--accent-ink)] font-semibold'
+          : 'border-transparent text-[var(--text-muted)] hover:bg-[var(--bg-surface-subtle)] hover:text-[var(--text-primary)]'
+      }`}
+    >
+      <span className="truncate pr-2">{label}</span>
+      <span className="font-mono text-[11px] tabular-nums opacity-85">{count}</span>
+    </motion.button>
+  );
+
   const FilterRail = () => (
     <div className="space-y-6 text-xs">
       <div>
-        <h3 className="font-semibold text-[#111318] dark:text-[#F4F5F7] text-xs mb-2.5">
-          Category &amp; track
+        <h3 className="font-mono text-xs text-[var(--text-primary)] font-medium mb-2">
+          Discipline
         </h3>
-        <div className="space-y-1 max-h-60 overflow-y-auto pr-1">
-          {CATEGORIES.map((c) => {
-            const count = counts.catCounts[c] ?? 0;
-            const isSelected = category === c;
-            return (
-              <button
-                key={c}
-                type="button"
-                onClick={() => {
-                  setCategory(c);
-                  setPage(1);
-                }}
-                className={`w-full text-left px-3 py-2 rounded-lg text-xs transition-colors flex items-center justify-between cursor-pointer ${
-                  isSelected
-                    ? 'bg-[#1D4ED8] text-white dark:bg-[#3B82F6] font-semibold'
-                    : 'text-[#4B5563] dark:text-[#9CA3AF] hover:bg-[#FAF9F6] dark:hover:bg-[#1D212B]'
-                }`}
-              >
-                <span className="truncate pr-2">{c}</span>
-                <span className="font-mono text-[11px] tabular-nums opacity-80">{count}</span>
-              </button>
-            );
-          })}
+        <div className="space-y-0.5 max-h-72 overflow-y-auto pr-1">
+          {CATEGORIES.map((c) =>
+            renderFilterOption(c, counts.catCounts[c] ?? 0, category === c, () => {
+              setCategory(c);
+              setPage(1);
+            })
+          )}
         </div>
       </div>
 
-      <div className="pt-4 border-t border-[#E7E5E0] dark:border-[#242933]">
-        <h3 className="font-semibold text-[#111318] dark:text-[#F4F5F7] text-xs mb-2.5">
+      <div className="pt-4 border-t border-[var(--border-subtle)]">
+        <h3 className="font-mono text-xs text-[var(--text-primary)] font-medium mb-2">
           Skill level
         </h3>
-        <div className="space-y-1">
-          {LEVELS.map((l) => {
-            const count = counts.levelCounts[l] ?? 0;
-            const isSelected = level === l;
-            return (
-              <button
-                key={l}
-                type="button"
-                onClick={() => {
-                  setLevel(l);
-                  setPage(1);
-                }}
-                className={`w-full text-left px-3 py-2 rounded-lg text-xs transition-colors flex items-center justify-between cursor-pointer ${
-                  isSelected
-                    ? 'bg-[#1D4ED8] text-white dark:bg-[#3B82F6] font-semibold'
-                    : 'text-[#4B5563] dark:text-[#9CA3AF] hover:bg-[#FAF9F6] dark:hover:bg-[#1D212B]'
-                }`}
-              >
-                <span>{l}</span>
-                <span className="font-mono text-[11px] tabular-nums opacity-80">{count}</span>
-              </button>
-            );
-          })}
+        <div className="space-y-0.5">
+          {LEVELS.map((l) =>
+            renderFilterOption(l, counts.levelCounts[l] ?? 0, level === l, () => {
+              setLevel(l);
+              setPage(1);
+            })
+          )}
         </div>
       </div>
 
-      <div className="pt-4 border-t border-[#E7E5E0] dark:border-[#242933]">
-        <h3 className="font-semibold text-[#111318] dark:text-[#F4F5F7] text-xs mb-2.5">
+      <div className="pt-4 border-t border-[var(--border-subtle)]">
+        <h3 className="font-mono text-xs text-[var(--text-primary)] font-medium mb-2">
           Duration
         </h3>
-        <div className="space-y-1">
-          {DURATION_OPTIONS.map((d) => {
-            const count = counts.durationCounts[d.label] ?? 0;
-            const isSelected = durationFilter.label === d.label;
-            return (
-              <button
-                key={d.label}
-                type="button"
-                onClick={() => {
-                  setDurationFilter(d);
-                  setPage(1);
-                }}
-                className={`w-full text-left px-3 py-2 rounded-lg text-xs transition-colors flex items-center justify-between cursor-pointer ${
-                  isSelected
-                    ? 'bg-[#1D4ED8] text-white dark:bg-[#3B82F6] font-semibold'
-                    : 'text-[#4B5563] dark:text-[#9CA3AF] hover:bg-[#FAF9F6] dark:hover:bg-[#1D212B]'
-                }`}
-              >
-                <span>{d.label}</span>
-                <span className="font-mono text-[11px] tabular-nums opacity-80">{count}</span>
-              </button>
-            );
-          })}
+        <div className="space-y-0.5">
+          {DURATION_OPTIONS.map((d) =>
+            renderFilterOption(
+              d.label,
+              counts.durationCounts[d.label] ?? 0,
+              durationFilter.label === d.label,
+              () => {
+                setDurationFilter(d);
+                setPage(1);
+              }
+            )
+          )}
         </div>
       </div>
 
-      <div className="pt-4 border-t border-[#E7E5E0] dark:border-[#242933]">
-        <h3 className="font-semibold text-[#111318] dark:text-[#F4F5F7] text-xs mb-2.5">
-          Pricing
+      <div className="pt-4 border-t border-[var(--border-subtle)]">
+        <h3 className="font-mono text-xs text-[var(--text-primary)] font-medium mb-2">
+          Tuition
         </h3>
-        <div className="space-y-1">
-          {PRICE_RANGES.map((p) => {
-            const count = counts.priceCounts[p.label] ?? 0;
-            const isSelected = priceRange.label === p.label;
-            return (
-              <button
-                key={p.label}
-                type="button"
-                onClick={() => {
-                  setPriceRange(p);
-                  setPage(1);
-                }}
-                className={`w-full text-left px-3 py-2 rounded-lg text-xs transition-colors flex items-center justify-between cursor-pointer ${
-                  isSelected
-                    ? 'bg-[#1D4ED8] text-white dark:bg-[#3B82F6] font-semibold'
-                    : 'text-[#4B5563] dark:text-[#9CA3AF] hover:bg-[#FAF9F6] dark:hover:bg-[#1D212B]'
-                }`}
-              >
-                <span>{p.label}</span>
-                <span className="font-mono text-[11px] tabular-nums opacity-80">{count}</span>
-              </button>
-            );
-          })}
+        <div className="space-y-0.5">
+          {PRICE_RANGES.map((p) =>
+            renderFilterOption(
+              p.label,
+              counts.priceCounts[p.label] ?? 0,
+              priceRange.label === p.label,
+              () => {
+                setPriceRange(p);
+                setPage(1);
+              }
+            )
+          )}
         </div>
       </div>
 
       {hasActiveFilters && (
-        <button
+        <motion.button
           type="button"
+          whileTap={reducedMotion ? undefined : { scale: 0.98 }}
           onClick={clearFilters}
-          className="btn-secondary w-full text-xs mt-2"
+          className="btn-secondary w-full min-h-[44px] text-xs mt-2"
         >
           <RotateCcw className="w-3.5 h-3.5" />
           <span>Reset filters</span>
-        </button>
+        </motion.button>
       )}
     </div>
   );
 
   return (
-    <div className="min-h-screen bg-[#FAF9F6] dark:bg-[#0D0F12] text-[#111318] dark:text-[#F4F5F7] transition-colors">
+    <div className="min-h-screen w-full max-w-full overflow-x-clip bg-[var(--bg-canvas)] text-[var(--text-primary)]">
       <Navbar />
       <BackendStatusBanner />
-      <ScrollProgressBar />
 
       <div className="pt-16">
-        <section className="bg-white dark:bg-[#14171D] border-b border-[#E7E5E0] dark:border-[#242933] py-10">
+        <section className="bg-[var(--bg-surface)] border-b border-[var(--border-subtle)] py-10 sm:py-12">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
-              <div className="space-y-1.5">
-                <div className="flex items-center gap-2.5 text-xs text-[#4B5563] dark:text-[#9CA3AF]">
-                  <span className="font-medium text-[#1D4ED8] dark:text-[#60A5FA]">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-5">
+              <div className="space-y-2">
+                <div className="flex items-center gap-2.5 font-mono text-xs tabular-nums text-[var(--text-muted)]">
+                  <span className="text-[var(--accent)] font-medium">
                     {typeParam === 'online'
                       ? 'Real-time cohorts'
                       : typeParam === 'offline'
-                      ? 'In-person hubs'
-                      : 'Complete course library'}
+                        ? 'In-person hubs'
+                        : 'Full catalog index'}
                   </span>
-                  <span>•</span>
-                  <span className="font-mono tabular-nums">{filtered.length} courses</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{filtered.length} monographs</span>
                 </div>
-                <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#111318] dark:text-[#F4F5F7] tracking-tight">
+                <h1 className="font-display text-3xl sm:text-4xl font-medium text-[var(--text-primary)] tracking-[-0.025em] leading-[1.1]">
                   {typeParam === 'online'
                     ? 'Live Classes & Cohorts'
                     : typeParam === 'offline'
-                    ? 'In-Person Workshops & Labs'
-                    : 'Ndemy Course Catalog'}
+                      ? 'In-Person Workshops & Labs'
+                      : 'Ndemy Course Index'}
                 </h1>
               </div>
 
-              <div className="flex items-center gap-1 p-1 bg-[#FAF9F6] dark:bg-[#0D0F12] rounded-xl border border-[#E7E5E0] dark:border-[#242933] self-start md:self-auto text-xs">
+              <div
+                role="tablist"
+                aria-label="Course format filter"
+                className="inline-flex items-center gap-1 p-1 bg-[var(--bg-canvas)] rounded-[6px] border border-[var(--border-subtle)] self-start md:self-auto"
+              >
                 {[
                   { href: '/courses', label: 'All Courses', key: 'all' },
                   { href: '/live-classes', label: 'Live Classes', key: 'online' },
@@ -469,33 +449,40 @@ export default function CoursesPageClient({
                     (forceType ? forceType === tab.key : typeParam === tab.key) ||
                     (!forceType && tab.key === 'all' && typeParam === 'all');
                   return (
-                    <button
+                    <motion.button
                       key={tab.key}
                       type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      whileTap={reducedMotion ? undefined : { scale: 0.98 }}
                       onClick={() => router.push(tab.href)}
-                      className={`relative px-3.5 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                      className={`relative min-h-[44px] px-3.5 rounded-[4px] text-xs whitespace-nowrap transition-colors cursor-pointer ${
                         isActive
-                          ? 'text-[#111318] dark:text-[#F4F5F7] font-semibold'
-                          : 'text-[#4B5563] dark:text-[#9CA3AF] hover:text-[#111318] dark:hover:text-[#F4F5F7]'
+                          ? 'text-[var(--text-primary)] font-semibold'
+                          : 'text-[var(--text-muted)] font-medium hover:text-[var(--text-primary)]'
                       }`}
                     >
                       {isActive && (
                         <motion.span
                           layoutId="catalog-view-tab-pill"
-                          transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-                          className="absolute inset-0 rounded-lg bg-white dark:bg-[#1D212B] shadow-xs"
+                          transition={reducedMotion ? { duration: 0 } : GLIDE_SPRING}
+                          aria-hidden="true"
+                          className="absolute inset-0 rounded-[4px] bg-[var(--bg-surface)] border-b-2 border-b-[var(--accent)] pointer-events-none"
                         />
                       )}
                       <span className="relative z-10">{tab.label}</span>
-                    </button>
+                    </motion.button>
                   );
                 })}
               </div>
             </div>
 
-            <div className="flex flex-col sm:flex-row gap-3 items-stretch pt-4 border-t border-[#E7E5E0] dark:border-[#242933]">
-              <div className="relative flex-1">
-                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#6B7280]" />
+            <div className="flex flex-col sm:flex-row gap-3 items-stretch pt-5 border-t border-[var(--border-subtle)]">
+              <div className="relative flex-1 flex items-center">
+                <Search
+                  aria-hidden="true"
+                  className="absolute left-3.5 w-4 h-4 text-[var(--text-muted)] pointer-events-none"
+                />
                 <input
                   type="text"
                   placeholder="Search by title, subject, or instructor..."
@@ -505,7 +492,7 @@ export default function CoursesPageClient({
                     setSearch(e.target.value);
                     setPage(1);
                   }}
-                  className="w-full pl-10 pr-9 py-2.5 bg-[#FAF9F6] dark:bg-[#0D0F12] border border-[#E7E5E0] dark:border-[#242933] rounded-xl text-sm focus:outline-none focus:border-[#1D4ED8] dark:focus:border-[#3B82F6] text-[#111318] dark:text-[#F4F5F7] placeholder-[#6B7280] transition-colors"
+                  className="w-full min-h-[44px] pl-10 pr-12 bg-[var(--bg-canvas)] border border-[var(--border-subtle)] rounded-[6px] text-sm focus:outline-none focus:border-[var(--accent)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors"
                 />
                 {search && (
                   <button
@@ -515,19 +502,19 @@ export default function CoursesPageClient({
                       setSearch('');
                       setPage(1);
                     }}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#6B7280] hover:text-[#111318] dark:hover:text-[#F4F5F7] cursor-pointer"
+                    className="absolute right-0 w-11 h-11 min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
                   >
                     <X className="w-4 h-4" />
                   </button>
                 )}
               </div>
 
-              <div className="relative min-w-[190px]">
+              <div className="relative min-w-[196px]">
                 <select
                   aria-label="Sort courses"
                   value={sort}
                   onChange={(e) => setSort(e.target.value)}
-                  className="w-full appearance-none bg-[#FAF9F6] dark:bg-[#0D0F12] border border-[#E7E5E0] dark:border-[#242933] rounded-xl px-4 py-2.5 pr-9 text-sm font-medium text-[#111318] dark:text-[#F4F5F7] cursor-pointer focus:outline-none focus:border-[#1D4ED8]"
+                  className="w-full min-h-[44px] appearance-none bg-[var(--bg-canvas)] border border-[var(--border-subtle)] rounded-[6px] px-4 pr-9 text-sm font-medium text-[var(--text-primary)] cursor-pointer focus:outline-none focus:border-[var(--accent)]"
                 >
                   <option value="popular">Sort: Popular</option>
                   <option value="newest">Sort: Newest</option>
@@ -535,17 +522,18 @@ export default function CoursesPageClient({
                   <option value="price-low">Sort: Price (Low to High)</option>
                   <option value="price-high">Sort: Price (High to Low)</option>
                 </select>
-                <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#6B7280] pointer-events-none" />
+                <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)] pointer-events-none" />
               </div>
 
-              <button
+              <motion.button
                 type="button"
+                whileTap={reducedMotion ? undefined : { scale: 0.98 }}
                 onClick={() => setSidebarOpen(true)}
-                className="lg:hidden flex items-center justify-center gap-2 px-4 py-2.5 bg-[#FAF9F6] dark:bg-[#0D0F12] border border-[#E7E5E0] dark:border-[#242933] rounded-xl text-sm font-medium text-[#111318] dark:text-[#F4F5F7] cursor-pointer"
+                className="lg:hidden min-h-[44px] flex items-center justify-center gap-2 px-4 bg-[var(--bg-canvas)] border border-[var(--border-subtle)] rounded-[6px] text-sm font-medium text-[var(--text-primary)] cursor-pointer"
               >
                 <SlidersHorizontal className="w-4 h-4" />
                 <span>Filters {hasActiveFilters && '(Active)'}</span>
-              </button>
+              </motion.button>
             </div>
           </div>
         </section>
@@ -553,17 +541,17 @@ export default function CoursesPageClient({
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
           <div className="flex gap-8 items-start">
             <aside className="hidden lg:block w-64 flex-shrink-0 sticky top-24">
-              <div className="bg-white dark:bg-[#14171D] border border-[#E7E5E0] dark:border-[#242933] rounded-xl p-5 space-y-4">
-                <div className="flex items-center justify-between pb-3 border-b border-[#E7E5E0] dark:border-[#242933]">
-                  <span className="font-semibold text-sm text-[#111318] dark:text-[#F4F5F7] flex items-center gap-2">
-                    <Filter className="w-4 h-4 text-[#1D4ED8] dark:text-[#60A5FA]" />
+              <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[8px] p-5 space-y-4">
+                <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
+                  <span className="font-mono text-xs font-medium text-[var(--text-primary)] flex items-center gap-2">
+                    <Filter className="w-3.5 h-3.5 text-[var(--accent)]" />
                     <span>Filters</span>
                   </span>
                   {hasActiveFilters && (
                     <button
                       type="button"
                       onClick={clearFilters}
-                      className="text-xs font-medium text-[#1D4ED8] dark:text-[#60A5FA] hover:underline cursor-pointer"
+                      className="text-xs font-medium text-[var(--accent)] hover:underline cursor-pointer"
                     >
                       Reset
                     </button>
@@ -580,43 +568,53 @@ export default function CoursesPageClient({
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
+                    transition={{ duration: reducedMotion ? 0.01 : 0.2 }}
                     onClick={() => setSidebarOpen(false)}
-                    className="fixed inset-0 bg-[#111318]/50"
+                    aria-hidden="true"
+                    className="fixed inset-0 bg-[#111110]/55"
                   />
                   <motion.div
-                    initial={{ x: '100%' }}
-                    animate={{ x: 0 }}
-                    exit={{ x: '100%' }}
-                    transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
-                    className="relative ml-auto w-full max-w-xs bg-white dark:bg-[#14171D] h-full p-6 overflow-y-auto flex flex-col z-10 border-l border-[#E7E5E0] dark:border-[#242933]"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Course filters"
+                    initial={reducedMotion ? { opacity: 1 } : { x: '100%' }}
+                    animate={{ x: 0, opacity: 1 }}
+                    exit={reducedMotion ? { opacity: 0 } : { x: '100%' }}
+                    transition={{
+                      duration: reducedMotion ? 0.01 : 0.24,
+                      ease: EDITORIAL_EASE,
+                    }}
+                    className="relative ml-auto w-full max-w-xs bg-[var(--bg-surface)] h-full p-5 overflow-y-auto flex flex-col z-10 border-l border-[var(--border-subtle)]"
                   >
-                    <div className="flex items-center justify-between pb-4 border-b border-[#E7E5E0] dark:border-[#242933] mb-5">
-                      <span className="font-semibold text-sm text-[#111318] dark:text-[#F4F5F7] flex items-center gap-2">
-                        <Filter className="w-4 h-4" />
+                    <div className="flex items-center justify-between pb-4 border-b border-[var(--border-subtle)] mb-5">
+                      <span className="font-mono text-xs font-medium text-[var(--text-primary)] flex items-center gap-2">
+                        <Filter className="w-3.5 h-3.5 text-[var(--accent)]" />
                         <span>Filters</span>
                       </span>
-                      <button
+                      <motion.button
                         type="button"
+                        whileTap={reducedMotion ? undefined : { scale: 0.95 }}
                         aria-label="Close filters"
                         onClick={() => setSidebarOpen(false)}
-                        className="p-1.5 rounded-lg text-[#6B7280] hover:text-[#111318] dark:hover:text-[#F4F5F7]"
+                        className="w-11 h-11 min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-primary)] cursor-pointer"
                       >
                         <X className="w-4 h-4" />
-                      </button>
+                      </motion.button>
                     </div>
 
                     <div className="flex-1">
                       <FilterRail />
                     </div>
 
-                    <div className="pt-4 border-t border-[#E7E5E0] dark:border-[#242933] mt-6">
-                      <button
+                    <div className="pt-4 border-t border-[var(--border-subtle)] mt-6">
+                      <motion.button
                         type="button"
+                        whileTap={reducedMotion ? undefined : { scale: 0.98 }}
                         onClick={() => setSidebarOpen(false)}
-                        className="btn-primary w-full text-sm"
+                        className="btn-primary w-full min-h-[44px] text-sm"
                       >
                         View {filtered.length} courses
-                      </button>
+                      </motion.button>
                     </div>
                   </motion.div>
                 </div>
@@ -624,21 +622,21 @@ export default function CoursesPageClient({
             </AnimatePresence>
 
             <div className="flex-1 min-w-0">
-              <div className="flex items-center justify-between text-xs text-[#6B7280] mb-6">
-                <span className="tabular-nums">
+              <div className="flex items-center justify-between font-mono text-xs tabular-nums text-[var(--text-muted)] mb-6">
+                <span>
                   {filtered.length === 0 ? (
                     '0 results'
                   ) : (
                     <>
                       Showing{' '}
-                      <strong className="text-[#111318] dark:text-[#F4F5F7] font-semibold">
+                      <strong className="text-[var(--text-primary)] font-semibold">
                         {(safePage - 1) * pageSize + 1}–{Math.min(safePage * pageSize, filtered.length)}
                       </strong>{' '}
                       of{' '}
-                      <strong className="text-[#111318] dark:text-[#F4F5F7] font-semibold">
+                      <strong className="text-[var(--text-primary)] font-semibold">
                         {filtered.length}
                       </strong>{' '}
-                      courses
+                      monographs
                     </>
                   )}
                 </span>
@@ -647,7 +645,7 @@ export default function CoursesPageClient({
                   <button
                     type="button"
                     onClick={clearFilters}
-                    className="text-xs text-[#1D4ED8] dark:text-[#60A5FA] hover:underline font-medium flex items-center gap-1 cursor-pointer"
+                    className="min-h-[44px] px-2 text-xs text-[var(--accent)] hover:underline font-medium flex items-center gap-1 cursor-pointer font-sans"
                   >
                     <RotateCcw className="w-3.5 h-3.5" /> Reset filters
                   </button>
@@ -655,25 +653,30 @@ export default function CoursesPageClient({
               </div>
 
               {filtered.length === 0 ? (
-                <div className="bg-white dark:bg-[#14171D] border border-[#E7E5E0] dark:border-[#242933] rounded-2xl p-14 text-center flex flex-col items-center justify-center space-y-4">
-                  <div className="w-12 h-12 rounded-xl bg-[#FAF9F6] dark:bg-[#0D0F12] border border-[#E7E5E0] dark:border-[#242933] flex items-center justify-center text-[#6B7280]">
+                <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[8px] p-14 text-center flex flex-col items-center justify-center space-y-4">
+                  <div className="w-12 h-12 rounded-[6px] bg-[var(--bg-canvas)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-muted)]">
                     <BookOpen className="w-5 h-5" />
                   </div>
                   <div className="space-y-1.5">
-                    <h3 className="font-display text-base font-semibold text-[#111318] dark:text-[#F4F5F7]">
+                    <h3 className="font-display text-lg font-medium text-[var(--text-primary)]">
                       No courses found under this filter
                     </h3>
-                    <p className="text-sm text-[#4B5563] dark:text-[#9CA3AF] max-w-sm">
+                    <p className="text-sm text-[var(--text-muted)] max-w-sm">
                       Try relaxing your filter parameters or resetting the search query.
                     </p>
                   </div>
-                  <button type="button" onClick={clearFilters} className="btn-secondary text-sm">
+                  <motion.button
+                    type="button"
+                    whileTap={reducedMotion ? undefined : { scale: 0.98 }}
+                    onClick={clearFilters}
+                    className="btn-secondary min-h-[44px] text-sm"
+                  >
                     Reset filters
-                  </button>
+                  </motion.button>
                 </div>
               ) : (
                 <>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6 lg:gap-7">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
                     {paginated.map((course) => (
                       <CourseCard
                         key={course.id || course._id}
@@ -685,8 +688,8 @@ export default function CoursesPageClient({
                   </div>
 
                   {totalPages > 1 && (
-                    <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-8 border-t border-[#E7E5E0] dark:border-[#242933] mt-10 text-xs">
-                      <div className="flex items-center gap-2 text-[#6B7280]">
+                    <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-8 border-t border-[var(--border-subtle)] mt-10 text-xs">
+                      <div className="flex items-center gap-2 text-[var(--text-muted)] font-mono">
                         <span>Rows per page:</span>
                         <select
                           aria-label="Rows per page"
@@ -695,7 +698,7 @@ export default function CoursesPageClient({
                             setPageSize(Number(e.target.value));
                             setPage(1);
                           }}
-                          className="bg-white dark:bg-[#14171D] border border-[#E7E5E0] dark:border-[#242933] rounded-lg px-2.5 py-1.5 font-mono tabular-nums text-xs text-[#111318] dark:text-[#F4F5F7]"
+                          className="min-h-[44px] bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[6px] px-3 font-mono tabular-nums text-xs text-[var(--text-primary)]"
                         >
                           {PAGE_SIZE_OPTIONS.map((opt) => (
                             <option key={opt} value={opt}>
@@ -711,7 +714,7 @@ export default function CoursesPageClient({
                           disabled={safePage === 1}
                           onClick={() => {
                             setPage(safePage - 1);
-                            window.scrollTo({ top: 0, behavior: 'smooth' });
+                            window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
                           }}
                           className="pagination-btn"
                           aria-label="Previous Page"
@@ -727,7 +730,7 @@ export default function CoursesPageClient({
                               type="button"
                               onClick={() => {
                                 setPage(p);
-                                window.scrollTo({ top: 0, behavior: 'smooth' });
+                                window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
                               }}
                               className={`pagination-btn ${safePage === p ? 'active' : ''}`}
                             >
@@ -741,7 +744,7 @@ export default function CoursesPageClient({
                           disabled={safePage === totalPages}
                           onClick={() => {
                             setPage(safePage + 1);
-                            window.scrollTo({ top: 0, behavior: 'smooth' });
+                            window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
                           }}
                           className="pagination-btn"
                           aria-label="Next Page"

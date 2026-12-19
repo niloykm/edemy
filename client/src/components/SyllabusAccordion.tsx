@@ -3,7 +3,19 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'motion/react';
-import { ChevronDown, Play, FileText, Layers, Sparkles, HelpCircle, BookOpen } from 'lucide-react';
+import {
+  ChevronDown,
+  Play,
+  FileText,
+  HelpCircle,
+  BookOpen,
+  ArrowRight,
+} from 'lucide-react';
+import {
+  EDITORIAL_EASE,
+  GLIDE_SPRING,
+  useSafeReducedMotion,
+} from '@/lib/motion';
 
 interface LessonItem {
   title: string;
@@ -24,8 +36,9 @@ interface SyllabusModule {
 
 interface CourseSyllabus {
   id: string;
+  catalogCode: string;
   trackName: string;
-  badge: string;
+  shortLabel: string;
   totalHours: string;
   totalModules: number;
   totalProjects: number;
@@ -36,8 +49,9 @@ interface CourseSyllabus {
 const FLAGSHIP_COURSES: CourseSyllabus[] = [
   {
     id: 'business-strategy',
+    catalogCode: 'ND-101',
+    shortLabel: 'Business Strategy',
     trackName: 'Business Strategy, Financial Modeling & Leadership',
-    badge: 'Flagship Course',
     totalHours: '24h 30m',
     totalModules: 4,
     totalProjects: 4,
@@ -158,8 +172,9 @@ const FLAGSHIP_COURSES: CourseSyllabus[] = [
   },
   {
     id: 'product-design',
+    catalogCode: 'ND-204',
+    shortLabel: 'Product Design',
     trackName: 'Product Design, Visual Storytelling & UX Mastery',
-    badge: 'Creative Track',
     totalHours: '21h 40m',
     totalModules: 4,
     totalProjects: 4,
@@ -265,8 +280,9 @@ const FLAGSHIP_COURSES: CourseSyllabus[] = [
   },
   {
     id: 'ai-literacy',
+    catalogCode: 'ND-308',
+    shortLabel: 'Applied AI',
     trackName: 'Applied AI, Data Literacy & Modern Productivity',
-    badge: 'Most Popular',
     totalHours: '18h 15m',
     totalModules: 4,
     totalProjects: 4,
@@ -372,6 +388,7 @@ export default function SyllabusAccordion({
 }: {
   onPreviewLesson?: () => void;
 }) {
+  const reducedMotion = useSafeReducedMotion();
   const [selectedTrackId, setSelectedTrackId] = useState<string>('business-strategy');
   const [openModuleIds, setOpenModuleIds] = useState<Record<string, boolean>>({
     'mod-1': true,
@@ -389,29 +406,31 @@ export default function SyllabusAccordion({
     }));
   };
 
-  const getFormatBadge = (type: LessonItem['type']) => {
+  const getFormatTag = (type: LessonItem['type']) => {
+    const base =
+      'inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] font-mono text-[11px] tabular-nums whitespace-nowrap';
     switch (type) {
       case 'video':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] bg-blue-50 dark:bg-blue-950/40 text-[#1D4ED8] dark:text-[#93C5FD]">
+          <span className={`${base} text-[var(--accent)]`}>
             <Play className="w-3 h-3" /> Video
           </span>
         );
       case 'quiz':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] bg-emerald-50 dark:bg-emerald-950/40 text-[#059669] dark:text-[#6EE7B7]">
+          <span className={`${base} text-[var(--signal)]`}>
             <HelpCircle className="w-3 h-3" /> Quiz
           </span>
         );
       case 'workbook':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] bg-amber-50 dark:bg-amber-950/40 text-[#B45309] dark:text-[#FCD34D]">
+          <span className={`${base} text-[var(--text-primary)]`}>
             <BookOpen className="w-3 h-3" /> Workbook
           </span>
         );
       case 'guide':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] bg-[#F3F1EC] dark:bg-[#1D212B] text-[#4B5563] dark:text-[#D1D5DB]">
+          <span className={`${base} text-[var(--text-muted)]`}>
             <FileText className="w-3 h-3" /> Study guide
           </span>
         );
@@ -419,70 +438,86 @@ export default function SyllabusAccordion({
   };
 
   return (
-    <section className="py-20 sm:py-28 border-b border-[#E7E5E0] dark:border-[#242933] bg-[#FAF9F6] dark:bg-[#0D0F12] transition-colors">
+    <section
+      id="curriculum"
+      className="py-20 sm:py-24 lg:py-28 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]"
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+        {/* Header */}
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
           <div className="space-y-3 max-w-[65ch]">
-            <span className="inline-block text-xs font-medium text-[#1D4ED8] dark:text-[#60A5FA]">
-              Inside the curriculum
+            <span className="font-mono text-xs tabular-nums text-[var(--accent)] font-medium block">
+              03 / Curriculum explorer
             </span>
-            <h2 className="font-display text-2xl sm:text-4xl font-bold tracking-tight text-[#111318] dark:text-[#F4F5F7]">
+            <h2 className="font-display text-[clamp(1.9rem,3.6vw,2.85rem)] font-medium tracking-[-0.025em] leading-[1.1] text-[var(--text-primary)]">
               Clear structure. Real-world outcomes.
             </h2>
-            <p className="text-sm sm:text-base text-[#4B5563] dark:text-[#9CA3AF] leading-[1.65]">
-              Every Ndemy course pairs concise video lessons with downloadable study guides,
-              interactive quizzes, and hands-on projects.
+            <p className="text-sm sm:text-base text-[var(--text-muted)] leading-[1.65]">
+              Every Ndemy monograph pairs concise video lectures with downloadable study guides,
+              interactive knowledge checks, and applied deliverables.
             </p>
           </div>
 
-          <Link
-            href={`/courses/${currentTrack.slug}`}
-            className="btn-secondary text-sm self-start md:self-auto"
+          <motion.div
+            whileTap={reducedMotion ? undefined : { scale: 0.98 }}
+            className="self-start lg:self-auto"
           >
-            Explore full syllabus &rarr;
-          </Link>
+            <Link
+              href={`/courses/${currentTrack.slug}`}
+              className="btn-secondary min-h-[44px] px-4 text-xs sm:text-[13px]"
+            >
+              <span>Explore full syllabus</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </motion.div>
         </div>
 
-        {/* Course Selector Tabs */}
+        {/* Hairline Track Selector Tabs */}
         <div
           role="tablist"
           aria-label="Curriculum tracks"
-          className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-10"
+          className="grid grid-cols-1 md:grid-cols-3 border border-[var(--border-subtle)] rounded-[6px] bg-[var(--bg-surface)] divide-y md:divide-y-0 md:divide-x divide-[var(--border-subtle)] overflow-hidden mb-8"
         >
           {FLAGSHIP_COURSES.map((track) => {
             const isSelected = selectedTrackId === track.id;
             return (
-              <button
+              <motion.button
                 key={track.id}
                 type="button"
                 role="tab"
                 aria-selected={isSelected}
+                whileTap={reducedMotion ? undefined : { scale: 0.99 }}
                 onClick={() => setSelectedTrackId(track.id)}
-                className={`relative p-5 rounded-xl border text-left transition-colors flex flex-col justify-between gap-3 cursor-pointer ${
+                className={`relative min-h-[76px] p-4 sm:p-5 text-left flex flex-col justify-between gap-2 transition-colors cursor-pointer ${
                   isSelected
-                    ? 'border-[#1D4ED8] dark:border-[#3B82F6] text-[#111318] dark:text-[#F4F5F7]'
-                    : 'border-[#E7E5E0] dark:border-[#242933] bg-white dark:bg-[#14171D] text-[#4B5563] dark:text-[#9CA3AF] hover:border-[#C7C3BA] dark:hover:border-[#3E4656]'
+                    ? 'text-[var(--text-primary)]'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-subtle)]'
                 }`}
               >
                 {isSelected && (
                   <motion.span
-                    layoutId="syllabus-track-active-bg"
-                    transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-                    className="absolute inset-0 rounded-xl bg-white dark:bg-[#14171D] ring-1 ring-[#1D4ED8] dark:ring-[#3B82F6] pointer-events-none"
+                    layoutId="syllabus-tab-active"
+                    transition={reducedMotion ? { duration: 0 } : GLIDE_SPRING}
+                    aria-hidden="true"
+                    className="absolute inset-0 bg-[var(--bg-surface-subtle)] border-b-2 border-b-[var(--accent)] pointer-events-none"
                   />
                 )}
-                <div className="relative z-10 flex items-center justify-between gap-2">
-                  <span className="text-xs font-medium text-[#1D4ED8] dark:text-[#60A5FA]">
-                    {track.badge}
+                <div className="relative z-10 flex items-center justify-between gap-2 font-mono text-xs tabular-nums">
+                  <span
+                    className={
+                      isSelected
+                        ? 'text-[var(--accent)] font-semibold'
+                        : 'text-[var(--text-muted)]'
+                    }
+                  >
+                    {track.catalogCode}
                   </span>
-                  <span className="text-xs font-mono text-[#6B7280] tabular-nums">
-                    {track.totalHours}
-                  </span>
+                  <span className="text-[var(--text-muted)]">{track.totalHours}</span>
                 </div>
-                <span className="relative z-10 font-display font-semibold text-sm sm:text-base leading-snug line-clamp-2">
+                <span className="relative z-10 font-display text-base font-medium leading-snug line-clamp-1">
                   {track.trackName}
                 </span>
-              </button>
+              </motion.button>
             );
           })}
         </div>
@@ -490,89 +525,92 @@ export default function SyllabusAccordion({
         <AnimatePresence mode="wait">
           <motion.div
             key={currentTrack.id}
-            initial={{ opacity: 0, y: 8 }}
+            initial={reducedMotion ? { opacity: 1 } : { opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
+            exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
+            transition={{
+              duration: reducedMotion ? 0.01 : 0.22,
+              ease: EDITORIAL_EASE,
+            }}
+            className="space-y-6"
           >
-            {/* Selected Course Overview Banner */}
-            <div className="p-5 sm:p-6 rounded-xl border border-[#E7E5E0] dark:border-[#242933] bg-white dark:bg-[#14171D] mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="flex items-center gap-3.5">
-                <div className="w-10 h-10 rounded-lg bg-[#EFF6FF] dark:bg-[#1D4ED8]/20 text-[#1D4ED8] dark:text-[#60A5FA] flex items-center justify-center flex-shrink-0">
-                  <Layers className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="font-display font-semibold text-[#111318] dark:text-[#F4F5F7] text-base">
-                    {currentTrack.trackName}
-                  </h3>
-                  <p className="text-xs text-[#4B5563] dark:text-[#9CA3AF] font-mono tabular-nums mt-0.5">
-                    {currentTrack.totalModules} Core Modules • {currentTrack.totalProjects} Practical
-                    Projects • {currentTrack.totalHours}
-                  </p>
-                </div>
+            {/* Active Track Summary Strip */}
+            <div className="py-4 px-5 rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="space-y-0.5 min-w-0">
+                <h3 className="font-display text-lg font-medium text-[var(--text-primary)] truncate">
+                  {currentTrack.trackName}
+                </h3>
+                <p className="font-mono text-xs tabular-nums text-[var(--text-muted)]">
+                  {currentTrack.catalogCode} · {String(currentTrack.totalModules).padStart(2, '0')} modules ·{' '}
+                  {String(currentTrack.totalProjects).padStart(2, '0')} deliverables · {currentTrack.totalHours}
+                </p>
               </div>
 
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-2.5 flex-shrink-0">
                 {onPreviewLesson && (
-                  <button
+                  <motion.button
                     type="button"
+                    whileTap={reducedMotion ? undefined : { scale: 0.98 }}
                     onClick={onPreviewLesson}
-                    className="btn-secondary text-xs px-3.5 py-2"
+                    className="btn-secondary min-h-[44px] px-4 text-xs"
                   >
-                    Preview Lesson 1
-                  </button>
+                    Preview lesson 01
+                  </motion.button>
                 )}
-                <Link
-                  href={`/courses/${currentTrack.slug}`}
-                  className="btn-primary text-xs px-4 py-2"
-                >
-                  Enroll in course
-                </Link>
+                <motion.div whileTap={reducedMotion ? undefined : { scale: 0.98 }}>
+                  <Link
+                    href={`/courses/${currentTrack.slug}`}
+                    className="btn-primary min-h-[44px] px-4 text-xs"
+                  >
+                    Open track
+                  </Link>
+                </motion.div>
               </div>
             </div>
 
-            {/* GPU-Animated Accordion List */}
-            <div className="space-y-4">
+            {/* Hairline-Divided Curriculum Ledger */}
+            <div className="border-y border-[var(--border-subtle)] bg-[var(--bg-surface)] rounded-[6px] divide-y divide-[var(--border-subtle)] overflow-hidden">
               {currentTrack.modules.map((mod) => {
                 const isOpen = Boolean(openModuleIds[mod.id]);
                 return (
-                  <div
-                    key={mod.id}
-                    className="rounded-xl border border-[#E7E5E0] dark:border-[#242933] bg-white dark:bg-[#14171D] overflow-hidden transition-colors"
-                  >
-                    <button
+                  <div key={mod.id}>
+                    <motion.button
                       type="button"
+                      whileTap={reducedMotion ? undefined : { scale: 0.995 }}
                       aria-expanded={isOpen}
                       onClick={() => toggleModule(mod.id)}
-                      className="w-full p-5 sm:p-6 flex items-start justify-between gap-4 text-left hover:bg-[#FAF9F6] dark:hover:bg-[#1D212B]/50 transition-colors cursor-pointer"
+                      className="w-full min-h-[60px] px-4 sm:px-6 py-5 flex items-start justify-between gap-4 text-left hover:bg-[var(--bg-surface-subtle)] transition-colors cursor-pointer"
                     >
-                      <div className="flex items-start gap-4 min-w-0">
-                        <span className="w-8 h-8 rounded-lg bg-[#F3F1EC] dark:bg-[#1D212B] flex items-center justify-center text-xs font-mono font-semibold text-[#111318] dark:text-[#F4F5F7] flex-shrink-0 mt-0.5 tabular-nums">
+                      <div className="flex items-baseline gap-4 min-w-0">
+                        <span className="font-mono text-sm font-medium tabular-nums text-[var(--accent)] flex-shrink-0">
                           {mod.moduleNumber}
                         </span>
-                        <div className="min-w-0 space-y-1.5">
-                          <h4 className="font-display font-semibold text-base text-[#111318] dark:text-[#F4F5F7]">
+                        <div className="min-w-0 space-y-1">
+                          <h4 className="font-display text-lg font-medium tracking-[-0.015em] text-[var(--text-primary)] leading-snug">
                             {mod.title}
                           </h4>
-                          <p className="text-sm text-[#4B5563] dark:text-[#9CA3AF] leading-[1.6] max-w-[65ch]">
+                          <p className="text-sm text-[var(--text-muted)] leading-[1.6] max-w-[65ch]">
                             {mod.description}
                           </p>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-3 flex-shrink-0 pt-1">
-                        <span className="text-xs font-mono text-[#6B7280] hidden sm:inline tabular-nums">
+                      <div className="flex items-center gap-3 flex-shrink-0 pt-0.5">
+                        <span className="hidden sm:inline font-mono text-xs tabular-nums text-[var(--text-muted)]">
                           {mod.totalTime}
                         </span>
-                        <div className="w-7 h-7 rounded-lg bg-[#F3F1EC] dark:bg-[#1D212B] flex items-center justify-center text-[#4B5563] dark:text-[#9CA3AF]">
+                        <span
+                          aria-hidden="true"
+                          className="w-8 h-8 rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] flex items-center justify-center text-[var(--text-muted)]"
+                        >
                           <ChevronDown
                             className={`w-4 h-4 transition-transform duration-200 ${
                               isOpen ? 'rotate-180' : ''
                             }`}
                           />
-                        </div>
+                        </span>
                       </div>
-                    </button>
+                    </motion.button>
 
                     <div
                       className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${
@@ -580,38 +618,38 @@ export default function SyllabusAccordion({
                       }`}
                     >
                       <div className="overflow-hidden">
-                        <div className="px-5 sm:px-6 pb-6 pt-3 border-t border-[#E7E5E0] dark:border-[#242933] space-y-4">
-                          <div className="p-3.5 rounded-lg bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-200/80 dark:border-emerald-800/50 flex items-center gap-2.5 text-xs sm:text-sm text-emerald-900 dark:text-emerald-200">
-                            <Sparkles className="w-4 h-4 text-[#059669] dark:text-[#10B981] flex-shrink-0" />
-                            <span>
-                              <strong>Module outcome:</strong> {mod.deliverable}
+                        <div className="px-4 sm:px-6 pb-6 pt-4 border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)] space-y-4">
+                          <div className="border-l-2 border-[var(--signal)] pl-3.5 py-0.5 text-xs sm:text-sm text-[var(--text-primary)]">
+                            <span className="font-mono text-xs text-[var(--signal)] mr-2">
+                              Deliverable:
                             </span>
+                            <span>{mod.deliverable}</span>
                           </div>
 
-                          <div className="divide-y divide-[#F3F1EC] dark:divide-[#1D212B] rounded-lg border border-[#E7E5E0] dark:border-[#242933] bg-[#FAF9F6] dark:bg-[#0D0F12]">
+                          <div className="divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">
                             {mod.lessons.map((lesson, idx) => (
                               <div
                                 key={idx}
-                                className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 text-sm"
+                                className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4 text-sm"
                               >
-                                <div className="flex items-center gap-3 min-w-0">
-                                  <span className="text-xs font-mono text-[#6B7280] tabular-nums w-5 flex-shrink-0">
-                                    {idx + 1}.
+                                <div className="flex items-baseline gap-3 min-w-0">
+                                  <span className="font-mono text-xs tabular-nums text-[var(--text-muted)] flex-shrink-0 w-11">
+                                    {mod.moduleNumber}.{String(idx + 1).padStart(2, '0')}
                                   </span>
-                                  <span className="font-medium text-[#111318] dark:text-[#F4F5F7] truncate">
+                                  <span className="font-medium text-[var(--text-primary)] truncate">
                                     {lesson.title}
                                   </span>
                                 </div>
 
-                                <div className="flex items-center gap-2.5 flex-wrap sm:flex-nowrap flex-shrink-0 pl-8 sm:pl-0">
-                                  {getFormatBadge(lesson.type)}
-                                  <span className="text-xs font-mono text-[#6B7280] tabular-nums">
+                                <div className="flex items-center gap-2.5 flex-wrap sm:flex-nowrap flex-shrink-0 pl-14 sm:pl-0">
+                                  {getFormatTag(lesson.type)}
+                                  <span className="font-mono text-xs tabular-nums text-[var(--text-muted)] w-10 text-right">
                                     {lesson.duration}
                                   </span>
                                   {lesson.isFree && (
                                     <Link
                                       href={`/courses/${currentTrack.slug}`}
-                                      className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#1D4ED8] text-white hover:bg-[#1E40AF] transition-colors"
+                                      className="inline-flex items-center min-h-[44px] sm:min-h-[32px] px-2.5 rounded-[4px] border border-[var(--accent)] text-xs font-medium text-[var(--accent)] hover:bg-[var(--accent)] hover:text-[var(--accent-ink)] transition-colors whitespace-nowrap"
                                     >
                                       Free preview
                                     </Link>
