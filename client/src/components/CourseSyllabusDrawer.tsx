@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   X,
   ChevronDown,
@@ -10,14 +10,17 @@ import {
   Layers,
   Play,
   BookOpen,
-  CheckCircle2,
+  Check,
   Lock,
   ArrowRight,
   Star,
 } from 'lucide-react';
 import { Course } from '@/data/coursesData';
 import { useAuth } from '@/context/AuthContext';
-import { getInitials } from '@/lib/courseMedia';
+import { useLenis } from '@/components/MotionProvider';
+import CourseMonographCover from '@/components/CourseMonographCover';
+import { getCourseCatalogCode, getInitials } from '@/lib/courseMedia';
+import { EDITORIAL_EASE, useSafeReducedMotion } from '@/lib/motion';
 
 interface CourseSyllabusDrawerProps {
   course: Course | null;
@@ -78,11 +81,26 @@ export default function CourseSyllabusDrawer({
   onPreview,
 }: CourseSyllabusDrawerProps) {
   const { user, enrollLocalCourse } = useAuth();
+  const { lenis } = useLenis();
+  const reducedMotion = useSafeReducedMotion();
   const [openModules, setOpenModules] = useState<Record<string, boolean>>({});
-  const [avatarFailed, setAvatarFailed] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    setAvatarFailed(false);
+    if (typeof window === 'undefined') return;
+    const mql = window.matchMedia('(max-width: 639px)');
+    const sync = () => setIsMobile(mql.matches);
+    sync();
+    if (typeof mql.addEventListener === 'function') {
+      mql.addEventListener('change', sync);
+      return () => mql.removeEventListener('change', sync);
+    }
+    mql.addListener(sync);
+    return () => mql.removeListener(sync);
+  }, []);
+
+  useEffect(() => {
     if (course?.curriculum?.length) {
       setOpenModules({ [course.curriculum[0].id || 'mod-0']: true });
     }
@@ -93,13 +111,22 @@ export default function CourseSyllabusDrawer({
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
+    const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+    lenis?.stop();
     window.addEventListener('keydown', onKeyDown);
+
+    const focusTimer = window.setTimeout(() => {
+      closeBtnRef.current?.focus();
+    }, 60);
+
     return () => {
-      document.body.style.overflow = '';
+      window.clearTimeout(focusTimer);
+      document.body.style.overflow = prevOverflow;
+      lenis?.start();
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [isOpen, onClose]);
+  }, [isOpen, onClose, lenis]);
 
   const outcomes = useMemo(() => (course ? getCourseOutcomes(course) : []), [course]);
 
@@ -107,72 +134,129 @@ export default function CourseSyllabusDrawer({
 
   const courseId = String(course.id || course._id);
   const courseSlug = course.slug || courseId;
+  const catalogCode = getCourseCatalogCode(courseSlug, course.category);
   const isEnrolled = Boolean(
-    user?.enrolledCourses?.includes(courseId) || user?.enrolledCourses?.includes(courseSlug),
+    user?.enrolledCourses?.includes(courseId) || user?.enrolledCourses?.includes(courseSlug)
   );
   const price = Number(course.price ?? course.coursePrice ?? 0);
   const instructorName = course.instructor?.name || course.tutorNames || 'Ndemy Instructor';
   const instructorRole = course.instructor?.role || course.institutionName || 'Course Instructor';
   const modules = course.curriculum || [];
+  const durationLabel = course.duration || '16h 30m';
+
+  const sheetInitial = reducedMotion
+    ? { opacity: 1 }
+    : isMobile
+      ? { y: '100%' }
+      : { x: '100%' };
+  const sheetAnimate = reducedMotion
+    ? { opacity: 1 }
+    : isMobile
+      ? { y: '0%' }
+      : { x: '0%' };
+  const sheetExit = reducedMotion
+    ? { opacity: 0 }
+    : isMobile
+      ? { y: '100%' }
+      : { x: '100%' };
+  const sheetTransition = reducedMotion
+    ? { duration: 0.01 }
+    : isMobile
+      ? { type: 'spring' as const, damping: 30, stiffness: 320 }
+      : { duration: 0.28, ease: EDITORIAL_EASE };
 
   return (
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-50 flex justify-end">
+        <div
+          className={`fixed inset-0 z-50 flex ${
+            isMobile ? 'items-end justify-center' : 'items-stretch justify-end'
+          }`}
+        >
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
+            transition={{ duration: reducedMotion ? 0.01 : 0.2 }}
             onClick={onClose}
-            className="fixed inset-0 bg-[#111318]/45 backdrop-blur-[2px]"
+            aria-hidden="true"
+            className="fixed inset-0 bg-[#111110]/55"
           />
 
           <motion.aside
             role="dialog"
             aria-modal="true"
+            data-drawer-variant={isMobile ? 'bottom-sheet' : 'side-drawer'}
             aria-label={`Syllabus overview for ${course.title || course.courseTitle}`}
-            initial={{ x: '100%' }}
-            animate={{ x: 0 }}
-            exit={{ x: '100%' }}
-            transition={{ duration: 0.24, ease: [0.23, 1, 0.32, 1] }}
-            className="relative z-10 w-full max-w-xl bg-[#FAF9F6] dark:bg-[#0D0F12] border-l border-[#E7E5E0] dark:border-[#242933] h-full flex flex-col shadow-2xl"
+            initial={sheetInitial}
+            animate={sheetAnimate}
+            exit={sheetExit}
+            transition={sheetTransition}
+            className={`relative z-10 flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)] overflow-hidden ${
+              isMobile
+                ? 'w-full max-h-[88vh] rounded-t-[8px] border-t border-[var(--border-subtle)]'
+                : 'w-full max-w-xl h-full border-l border-[var(--border-subtle)]'
+            }`}
           >
+            {/* Mobile bottom-sheet handle bar */}
+            {isMobile && (
+              <div
+                aria-hidden="true"
+                className="flex justify-center pt-2.5 pb-1 bg-[var(--bg-surface)]"
+              >
+                <span className="w-10 h-1 bg-[var(--border-strong)] rounded-[2px]" />
+              </div>
+            )}
+
             {/* Header */}
-            <div className="px-6 py-5 bg-white dark:bg-[#14171D] border-b border-[#E7E5E0] dark:border-[#242933] flex items-start justify-between gap-4">
-              <div className="min-w-0 space-y-1.5">
-                <div className="flex items-center gap-2 text-xs text-[#4B5563] dark:text-[#9CA3AF]">
-                  <span className="font-medium text-[#1D4ED8] dark:text-[#60A5FA]">
-                    {course.category || 'Course'}
-                  </span>
-                  <span aria-hidden="true">·</span>
-                  <span>{course.level || 'All Levels'}</span>
+            <div className="px-5 sm:px-6 py-4 bg-[var(--bg-surface)] border-b border-[var(--border-subtle)] flex items-start justify-between gap-4">
+              <div className="min-w-0 space-y-1">
+                <div className="flex items-center gap-2 font-mono text-xs tabular-nums text-[var(--text-muted)]">
+                  <span className="text-[var(--accent)] font-medium">{catalogCode}</span>
+                  <span aria-hidden="true">/</span>
+                  <span className="truncate font-sans">{course.category || 'Course'}</span>
                 </div>
-                <h2 className="font-display text-lg sm:text-xl font-bold text-[#111318] dark:text-[#F4F5F7] leading-snug">
+                <h2 className="font-display text-lg sm:text-xl font-medium tracking-[-0.02em] text-[var(--text-primary)] leading-snug">
                   {course.title || course.courseTitle}
                 </h2>
               </div>
 
-              <button
+              <motion.button
+                ref={closeBtnRef}
                 type="button"
+                whileTap={reducedMotion ? undefined : { scale: 0.96 }}
                 onClick={onClose}
                 aria-label="Close syllabus drawer"
-                className="p-2 rounded-lg text-[#4B5563] dark:text-[#9CA3AF] hover:bg-[#F3F1EC] dark:hover:bg-[#1D212B] transition-colors cursor-pointer flex-shrink-0"
+                className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface-subtle)] inline-flex items-center justify-center transition-colors cursor-pointer flex-shrink-0"
               >
                 <X className="w-4 h-4" />
-              </button>
+              </motion.button>
             </div>
 
             {/* Scrollable Body */}
-            <div className="flex-1 overflow-y-auto px-6 py-6 space-y-8">
-              <div className="space-y-4">
-                <p className="text-sm text-[#4B5563] dark:text-[#9CA3AF] leading-[1.68] max-w-[65ch]">
+            <div
+              data-lenis-prevent
+              className="flex-1 overflow-y-auto px-5 sm:px-6 py-5 sm:py-6 space-y-6"
+            >
+              <CourseMonographCover
+                slug={courseSlug}
+                title={course.title || course.courseTitle}
+                category={course.category || 'Course'}
+                catalogCode={catalogCode}
+                level={course.level}
+                duration={durationLabel}
+                aspectRatio="16/10"
+                compact
+              />
+
+              <div className="space-y-3">
+                <p className="text-sm text-[var(--text-muted)] leading-[1.65] max-w-[62ch]">
                   {course.subtitle || course.courseDescription}
                 </p>
 
-                <div className="flex flex-wrap items-center gap-5 text-xs text-[#4B5563] dark:text-[#9CA3AF] font-mono tabular-nums pt-1">
-                  <span className="inline-flex items-center gap-1.5 text-[#111318] dark:text-[#F4F5F7] font-semibold font-sans">
-                    <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-3 border-t border-[var(--border-subtle)] font-mono text-xs tabular-nums text-[var(--text-muted)]">
+                  <span className="inline-flex items-center gap-1.5 text-[var(--text-primary)] font-medium">
+                    <Star className="w-3.5 h-3.5 fill-[var(--accent)] text-[var(--accent)]" />
                     {Number(course.rating || 4.8).toFixed(1)}
                   </span>
                   <span className="inline-flex items-center gap-1.5">
@@ -185,47 +269,41 @@ export default function CourseSyllabusDrawer({
                   </span>
                   <span className="inline-flex items-center gap-1.5">
                     <Clock className="w-3.5 h-3.5" />
-                    {course.duration || '16h 30m'}
+                    {durationLabel}
                   </span>
                 </div>
               </div>
 
-              {/* Instructor Card */}
-              <div className="p-4 rounded-xl bg-white dark:bg-[#14171D] border border-[#E7E5E0] dark:border-[#242933] flex items-center gap-3.5">
-                {course.instructor?.avatarUrl && !avatarFailed ? (
-                  <img
-                    src={course.instructor.avatarUrl}
-                    alt={instructorName}
-                    onError={() => setAvatarFailed(true)}
-                    className="w-11 h-11 rounded-full object-cover border border-[#E7E5E0] dark:border-[#242933] flex-shrink-0"
-                  />
-                ) : (
-                  <div className="w-11 h-11 rounded-full bg-[#EFF6FF] dark:bg-[#1D4ED8]/25 text-[#1D4ED8] dark:text-[#93C5FD] flex items-center justify-center text-xs font-semibold flex-shrink-0">
-                    {getInitials(instructorName)}
-                  </div>
-                )}
+              {/* Instructor Typographic Monogram */}
+              <div className="py-3.5 px-4 rounded-[6px] bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center gap-3.5">
+                <div className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-[4px] bg-[var(--bg-surface-subtle)] border border-[var(--border-strong)] text-[var(--accent)] flex items-center justify-center font-mono text-xs font-semibold flex-shrink-0">
+                  {getInitials(instructorName)}
+                </div>
                 <div className="min-w-0">
-                  <div className="text-sm font-semibold text-[#111318] dark:text-[#F4F5F7] truncate">
+                  <div className="text-sm font-semibold text-[var(--text-primary)] truncate">
                     {instructorName}
                   </div>
-                  <div className="text-xs text-[#4B5563] dark:text-[#9CA3AF] truncate">
+                  <div className="text-xs text-[var(--text-muted)] truncate">
                     {instructorRole}
                   </div>
                 </div>
               </div>
 
-              {/* What You'll Learn */}
+              {/* Key Outcomes */}
               <div className="space-y-3">
-                <h3 className="font-display text-sm font-semibold text-[#111318] dark:text-[#F4F5F7]">
-                  What you will learn
+                <h3 className="font-mono text-xs tabular-nums text-[var(--text-muted)]">
+                  Key outcomes
                 </h3>
-                <ul className="space-y-2.5">
+                <ul className="divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">
                   {outcomes.map((item, idx) => (
                     <li
                       key={idx}
-                      className="flex items-start gap-2.5 text-sm text-[#4B5563] dark:text-[#9CA3AF] leading-[1.6]"
+                      className="py-2.5 flex items-start gap-2.5 text-sm text-[var(--text-primary)] leading-[1.55]"
                     >
-                      <CheckCircle2 className="w-4 h-4 text-[#059669] dark:text-[#10B981] flex-shrink-0 mt-1" />
+                      <Check
+                        className="w-4 h-4 text-[var(--signal)] flex-shrink-0 mt-1"
+                        strokeWidth={2.25}
+                      />
                       <span>{item}</span>
                     </li>
                   ))}
@@ -235,47 +313,51 @@ export default function CourseSyllabusDrawer({
               {/* Expandable Syllabus */}
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <h3 className="font-display text-sm font-semibold text-[#111318] dark:text-[#F4F5F7]">
+                  <h3 className="font-mono text-xs tabular-nums text-[var(--text-muted)]">
                     Course curriculum
                   </h3>
-                  <span className="text-xs font-mono tabular-nums text-[#6B7280]">
-                    {modules.length} modules
+                  <span className="font-mono text-xs tabular-nums text-[var(--text-muted)]">
+                    {String(modules.length).padStart(2, '0')} modules
                   </span>
                 </div>
 
-                <div className="space-y-2.5">
+                <div className="border border-[var(--border-subtle)] rounded-[6px] bg-[var(--bg-surface)] divide-y divide-[var(--border-subtle)] overflow-hidden">
                   {modules.map((mod, mIdx) => {
                     const modId = mod.id || `mod-${mIdx}`;
+                    const modNum = String(mIdx + 1).padStart(2, '0');
                     const expanded = Boolean(openModules[modId]);
                     return (
-                      <div
-                        key={modId}
-                        className="rounded-xl bg-white dark:bg-[#14171D] border border-[#E7E5E0] dark:border-[#242933] overflow-hidden"
-                      >
-                        <button
+                      <div key={modId}>
+                        <motion.button
                           type="button"
+                          whileTap={reducedMotion ? undefined : { scale: 0.99 }}
                           aria-expanded={expanded}
                           onClick={() =>
                             setOpenModules((prev) => ({ ...prev, [modId]: !prev[modId] }))
                           }
-                          className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[#FAF9F6] dark:hover:bg-[#1D212B]/60 transition-colors cursor-pointer"
+                          className="w-full min-h-[52px] px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-[var(--bg-surface-subtle)] transition-colors cursor-pointer"
                         >
-                          <div className="min-w-0">
-                            <div className="text-sm font-semibold text-[#111318] dark:text-[#F4F5F7] truncate">
-                              {mod.title}
-                            </div>
-                            <div className="text-xs text-[#6B7280] font-mono tabular-nums mt-0.5">
-                              {mod.lessons && mod.lessons.length > 0
-                                ? `${mod.lessons.length} lessons`
-                                : 'Guided module'}
+                          <div className="flex items-baseline gap-3 min-w-0">
+                            <span className="font-mono text-xs tabular-nums text-[var(--accent)] flex-shrink-0">
+                              {modNum}
+                            </span>
+                            <div className="min-w-0">
+                              <div className="font-display text-[15px] font-medium text-[var(--text-primary)] truncate">
+                                {mod.title}
+                              </div>
+                              <div className="font-mono text-[11px] tabular-nums text-[var(--text-muted)] mt-0.5">
+                                {mod.lessons && mod.lessons.length > 0
+                                  ? `${mod.lessons.length} lessons`
+                                  : 'Guided module'}
+                              </div>
                             </div>
                           </div>
                           <ChevronDown
-                            className={`w-4 h-4 text-[#6B7280] transition-transform duration-200 flex-shrink-0 ${
+                            className={`w-4 h-4 text-[var(--text-muted)] transition-transform duration-200 flex-shrink-0 ${
                               expanded ? 'rotate-180' : ''
                             }`}
                           />
-                        </button>
+                        </motion.button>
 
                         <div
                           className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${
@@ -283,23 +365,26 @@ export default function CourseSyllabusDrawer({
                           }`}
                         >
                           <div className="overflow-hidden">
-                            <div className="border-t border-[#E7E5E0] dark:border-[#242933] divide-y divide-[#F3F1EC] dark:divide-[#1D212B]">
+                            <div className="border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)] divide-y divide-[var(--border-subtle)]">
                               {(mod.lessons || []).map((lesson, lIdx) => (
                                 <div
                                   key={lesson.id || lIdx}
                                   className="px-4 py-2.5 flex items-center justify-between gap-3 text-xs"
                                 >
                                   <div className="flex items-center gap-2.5 min-w-0">
+                                    <span className="font-mono text-[11px] tabular-nums text-[var(--text-muted)] flex-shrink-0">
+                                      {modNum}.{String(lIdx + 1).padStart(2, '0')}
+                                    </span>
                                     {lesson.isFreePreview || isEnrolled ? (
-                                      <Play className="w-3.5 h-3.5 text-[#1D4ED8] dark:text-[#60A5FA] flex-shrink-0" />
+                                      <Play className="w-3.5 h-3.5 text-[var(--accent)] flex-shrink-0" />
                                     ) : (
-                                      <Lock className="w-3.5 h-3.5 text-[#9CA3AF] flex-shrink-0" />
+                                      <Lock className="w-3.5 h-3.5 text-[var(--text-muted)] flex-shrink-0" />
                                     )}
-                                    <span className="text-[#111318] dark:text-[#F4F5F7] truncate">
+                                    <span className="text-[var(--text-primary)] truncate">
                                       {lesson.title || lesson.lessonTitle}
                                     </span>
                                   </div>
-                                  <span className="font-mono tabular-nums text-[#6B7280] flex-shrink-0">
+                                  <span className="font-mono text-[11px] tabular-nums text-[var(--text-muted)] flex-shrink-0">
                                     {lesson.duration || '15 mins'}
                                   </span>
                                 </div>
@@ -315,43 +400,50 @@ export default function CourseSyllabusDrawer({
             </div>
 
             {/* Footer Actions */}
-            <div className="px-6 py-4 bg-white dark:bg-[#14171D] border-t border-[#E7E5E0] dark:border-[#242933] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-              <div className="flex items-baseline gap-2 tabular-nums">
-                <span className="text-lg font-bold text-[#111318] dark:text-[#F4F5F7]">
+            <div className="px-5 sm:px-6 py-4 bg-[var(--bg-surface)] border-t border-[var(--border-subtle)] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+              <div className="flex items-center justify-between sm:justify-start gap-4">
+                <span className="font-mono text-lg font-semibold tabular-nums text-[var(--text-primary)]">
                   {price === 0 ? 'Free' : `$${price}`}
                 </span>
                 {onPreview && (
-                  <button
+                  <motion.button
                     type="button"
+                    whileTap={reducedMotion ? undefined : { scale: 0.98 }}
                     onClick={() => {
                       onClose();
                       onPreview(course);
                     }}
-                    className="text-xs font-medium text-[#1D4ED8] dark:text-[#60A5FA] hover:underline ml-2 cursor-pointer"
+                    className="min-h-[44px] px-2 text-xs font-semibold text-[var(--accent)] hover:text-[var(--text-primary)] transition-colors cursor-pointer whitespace-nowrap"
                   >
-                    Preview Lesson 1
-                  </button>
+                    Preview lesson 01
+                  </motion.button>
                 )}
               </div>
 
               <div className="flex items-center gap-2.5">
                 {!isEnrolled && (
-                  <button
+                  <motion.button
                     type="button"
+                    whileTap={reducedMotion ? undefined : { scale: 0.98 }}
                     onClick={() => enrollLocalCourse(courseSlug)}
-                    className="btn-secondary text-sm"
+                    className="btn-secondary min-h-[44px] flex-1 sm:flex-none text-xs px-4"
                   >
                     Quick enroll
-                  </button>
+                  </motion.button>
                 )}
-                <Link
-                  href={`/courses/${courseSlug}`}
-                  onClick={onClose}
-                  className="btn-primary text-sm"
+                <motion.div
+                  whileTap={reducedMotion ? undefined : { scale: 0.98 }}
+                  className="flex-1 sm:flex-none"
                 >
-                  <span>{isEnrolled ? 'Continue learning' : 'Open course studio'}</span>
-                  <ArrowRight className="w-4 h-4" />
-                </Link>
+                  <Link
+                    href={`/courses/${courseSlug}`}
+                    onClick={onClose}
+                    className="btn-primary w-full min-h-[44px] text-xs px-4"
+                  >
+                    <span>{isEnrolled ? 'Continue' : 'Open course'}</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                </motion.div>
               </div>
             </div>
           </motion.aside>

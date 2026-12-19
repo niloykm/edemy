@@ -1,63 +1,48 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
-  darkMode: 'class',
+  darkMode: ['selector', '[data-theme="dark"]'],
   content: [
-    "./src/pages/**/*.{js,ts,jsx,tsx,mdx}",
-    "./src/components/**/*.{js,ts,jsx,tsx,mdx}",
-    "./src/app/**/*.{js,ts,jsx,tsx,mdx}",
+    './src/pages/**/*.{js,ts,jsx,tsx,mdx}',
+    './src/components/**/*.{js,ts,jsx,tsx,mdx}',
+    './src/app/**/*.{js,ts,jsx,tsx,mdx}',
   ],
   theme: {
     extend: {
       colors: {
-        canvas: {
-          light: "#FAF9F6",
-          dark: "#0D0F12",
-        },
-        sheet: {
-          light: "#FFFFFF",
-          dark: "#14171D",
-        },
+        canvas: 'var(--bg-canvas)',
+        surface: 'var(--bg-surface)',
+        'surface-subtle': 'var(--bg-surface-subtle)',
+        hairline: 'var(--border-subtle)',
         ink: {
-          light: "#111318",
-          muted: "#4B5563",
-          dark: "#F4F5F7",
+          DEFAULT: 'var(--text-primary)',
+          muted: 'var(--text-muted)',
         },
         accent: {
-          DEFAULT: "#1D4ED8",
-          hover: "#1E40AF",
-          dark: "#3B82F6",
+          DEFAULT: 'var(--accent)',
+          ink: 'var(--accent-ink)',
         },
-        background: {
-          light: "#FAF9F6",
-          dark: "#0D0F12",
-        },
-        surface: {
-          light: "#FFFFFF",
-          dark: "#14171D",
-        },
-        border: {
-          light: "#E7E5E0",
-          dark: "#242933",
-        },
+        signal: 'var(--signal)',
+        border: 'var(--border-subtle)',
+        background: 'var(--bg-canvas)',
       },
       borderRadius: {
-        DEFAULT: "8px",
-        sm: "6px",
-        md: "8px",
-        lg: "12px",
-        xl: "16px",
+        DEFAULT: '6px',
+        sm: '4px',
+        md: '6px',
+        lg: '8px',
+        xl: '8px',
       },
       fontFamily: {
         display: [
-          'var(--font-display)',
-          'var(--font-sans)',
-          '-apple-system',
-          'BlinkMacSystemFont',
-          '"Segoe UI"',
-          'sans-serif',
+          'var(--font-newsreader)',
+          'Georgia',
+          'Cambria',
+          '"Times New Roman"',
+          'serif',
         ],
         sans: [
-          'var(--font-sans)',
+          'var(--font-plus-jakarta)',
+          'system-ui',
           '-apple-system',
           'BlinkMacSystemFont',
           '"Segoe UI"',
@@ -65,7 +50,7 @@ module.exports = {
           'sans-serif',
         ],
         mono: [
-          'var(--font-mono)',
+          'var(--font-jetbrains)',
           'ui-monospace',
           'SFMono-Regular',
           'Menlo',

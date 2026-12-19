@@ -3,16 +3,14 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import Navbar from '@/components/Navbar';
-import BackendStatusBanner from '@/components/BackendStatusBanner';
-import ScrollProgressBar from '@/components/ScrollProgressBar';
 import ScrollReveal from '@/components/ScrollReveal';
 import CourseCard from '@/components/CourseCard';
 import VideoPreviewModal from '@/components/VideoPreviewModal';
 import CourseSyllabusDrawer from '@/components/CourseSyllabusDrawer';
-import StatsCounter from '@/components/StatsCounter';
-import HeroPlayerMockup from '@/components/HeroPlayerMockup';
+import EditorialMetricsStrip from '@/components/EditorialMetricsStrip';
+import SyllabusMasteryInstrument from '@/components/SyllabusMasteryInstrument';
 import SyllabusAccordion from '@/components/SyllabusAccordion';
 import LearningWorkflow from '@/components/LearningWorkflow';
 import ProjectShowcase from '@/components/ProjectShowcase';
@@ -21,6 +19,7 @@ import StickyEnrollmentBanner from '@/components/StickyEnrollmentBanner';
 import { Course, SEED_COURSES } from '@/data/coursesData';
 import { mapRemoteCourse } from '@/data/coursesService';
 import { useAuth } from '@/context/AuthContext';
+import { useSafeReducedMotion } from '@/lib/motion';
 import { ArrowRight, Search, Play, BookOpen, X } from 'lucide-react';
 
 const TOPIC_FILTERS = [
@@ -43,19 +42,9 @@ const QUICK_TRACKS = [
   'Spanish',
 ];
 
-const TRUSTED_ORGS = [
-  'Google',
-  'Spotify',
-  'Shopify',
-  'Deloitte',
-  'Airbnb',
-  'Microsoft',
-  'Adobe',
-  'Stripe',
-];
-
 export default function Home() {
   const router = useRouter();
+  const reducedMotion = useSafeReducedMotion();
   const { api, hasRemoteApi, backendStatus, connectionVersion } = useAuth();
   const [courses, setCourses] = useState<Course[]>(SEED_COURSES);
   const [previewCourse, setPreviewCourse] = useState<Course | null>(null);
@@ -166,139 +155,159 @@ export default function Home() {
     });
   }, [courses, searchQuery, selectedTopic, selectedLevel]);
 
-  return (
-    <div className="flex flex-col min-h-screen w-full max-w-full overflow-x-clip bg-[#FAF9F6] dark:bg-[#0D0F12] text-[#111318] dark:text-[#F4F5F7] transition-colors">
-      <Navbar />
-      <BackendStatusBanner />
-      <ScrollProgressBar />
+  const handlePreviewByTrack = (slug: string, category: string) => {
+    const match =
+      courses.find((c) => c.slug === slug) ||
+      courses.find((c) =>
+        (c.category || '').toLowerCase().includes(category.split(' ')[0].toLowerCase())
+      ) ||
+      courses[0];
+    if (match) setPreviewCourse(match);
+  };
 
-      {/* SECTION 1: CALM EDITORIAL HERO */}
-      <section className="pt-28 sm:pt-32 pb-20 sm:pb-24 border-b border-[#E7E5E0] dark:border-[#242933] bg-[#FAF9F6] dark:bg-[#0D0F12]">
+  return (
+    <div className="flex flex-col min-h-screen w-full max-w-full overflow-x-clip bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+      <Navbar />
+
+      {/* SECTION 1: EDITORIAL MONOGRAPH HERO */}
+      <section className="pt-24 sm:pt-28 lg:pt-32 pb-16 sm:pb-20 lg:pb-24 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-start lg:items-center">
-            {/* Left Column: Editorial Headline, Copy & Search */}
-            <div className="lg:col-span-6 space-y-7 min-w-0">
-              <div className="flex items-center gap-3 flex-wrap text-xs text-[#4B5563] dark:text-[#9CA3AF]">
-                <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#EFF6FF] dark:bg-[#1D4ED8]/20 text-[#1D4ED8] dark:text-[#93C5FD] font-medium">
-                  Global Learning Platform
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 xl:gap-16 items-start lg:items-center">
+            {/* Left Column: Editorial Headline, Lead Copy, CTAs & Search */}
+            <div className="lg:col-span-6 space-y-6 sm:space-y-7 min-w-0">
+              <div className="flex items-center gap-3 flex-wrap pb-3 border-b border-[var(--border-subtle)]">
+                <span className="inline-flex items-center gap-2 font-mono text-xs tabular-nums text-[var(--text-primary)] font-medium">
+                  <span aria-hidden="true" className="w-2 h-2 bg-[var(--accent)]" />
+                  <span>ED. 2026</span>
                 </span>
-                <span>Self-paced • Live classes • Workshops</span>
+                <span aria-hidden="true" className="text-[var(--border-strong)]">
+                  /
+                </span>
+                <span className="font-mono text-xs tabular-nums text-[var(--text-muted)]">
+                  Self-paced · Live cohorts · Workshops
+                </span>
               </div>
 
-              <h1 className="font-display text-3xl sm:text-4xl lg:text-[46px] font-bold tracking-tight text-[#111318] dark:text-[#F4F5F7] leading-[1.12]">
-                Learn skills that{' '}
-                <span className="text-[#1D4ED8] dark:text-[#60A5FA]">shape your future.</span>{' '}
-                Master any subject at your own pace.
+              <h1 className="font-display text-[clamp(2.35rem,4.9vw,3.9rem)] font-medium tracking-[-0.025em] text-[var(--text-primary)] leading-[1.06]">
+                Structured mastery for{' '}
+                <em className="italic font-normal text-[var(--accent)]">
+                  serious learners
+                </em>{' '}
+                across every discipline.
               </h1>
 
-              <p className="text-base text-[#4B5563] dark:text-[#9CA3AF] leading-[1.68] max-w-[60ch]">
-                Explore expert-led courses across business, technology, design, science, languages,
-                and personal growth — with interactive quizzes, study guides, and verified
-                certificates.
+              <p className="text-base sm:text-[17px] text-[var(--text-muted)] leading-[1.65] max-w-[56ch]">
+                Study business, technology, design, science, and languages through
+                authored video monographs, interactive knowledge checks, downloadable
+                workbooks, and live studio feedback.
               </p>
 
               {/* Primary + Secondary Action */}
-              <div className="flex flex-col sm:flex-row gap-3.5 pt-1">
-                <Link href="/courses" className="btn-primary py-3 px-6 text-sm">
-                  <BookOpen className="w-4 h-4" />
-                  <span>Browse all courses</span>
-                  <ArrowRight className="w-4 h-4" />
-                </Link>
+              <div className="flex flex-col sm:flex-row sm:items-center gap-3 pt-1">
+                <motion.div
+                  whileTap={reducedMotion ? undefined : { scale: 0.98 }}
+                  className="sm:w-auto w-full"
+                >
+                  <Link
+                    href="/courses"
+                    className="btn-primary w-full sm:w-auto min-h-[48px] px-6 text-sm"
+                  >
+                    <BookOpen className="w-4 h-4 flex-shrink-0" />
+                    <span>Explore course catalog</span>
+                    <ArrowRight className="w-4 h-4 flex-shrink-0" />
+                  </Link>
+                </motion.div>
 
-                <button
+                <motion.button
                   type="button"
+                  whileTap={reducedMotion ? undefined : { scale: 0.98 }}
                   onClick={() => {
                     if (courses.length > 0) setPreviewCourse(courses[0]);
                   }}
-                  className="btn-secondary py-3 px-5 text-sm"
+                  className="btn-secondary w-full sm:w-auto min-h-[48px] px-5 text-sm"
                 >
-                  <Play className="w-4 h-4 fill-[#1D4ED8] text-[#1D4ED8] dark:fill-[#60A5FA] dark:text-[#60A5FA]" />
-                  <span>Start free lesson 1</span>
-                </button>
+                  <Play className="w-3.5 h-3.5 fill-[var(--accent)] text-[var(--accent)] flex-shrink-0" />
+                  <span>Watch lesson 01</span>
+                </motion.button>
               </div>
 
-              {/* Search Bar */}
+              {/* Accessible Catalog Search */}
               <form onSubmit={handleHeroSearch} className="pt-1">
-                <div className="relative max-w-xl">
-                  <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#6B7280]" />
+                <label htmlFor="hero-course-search" className="sr-only">
+                  Search courses by subject, skill, or instructor
+                </label>
+                <div className="relative max-w-xl flex items-center">
+                  <Search
+                    aria-hidden="true"
+                    className="absolute left-3.5 w-4 h-4 text-[var(--text-muted)] pointer-events-none"
+                  />
                   <input
-                    type="text"
-                    placeholder="What do you want to learn today? e.g., Finance, Design, AI, Spanish..."
-                    aria-label="Search courses"
+                    id="hero-course-search"
+                    type="search"
+                    placeholder="Search Finance, Design, AI, Spanish..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full pl-10 pr-28 py-3 bg-white dark:bg-[#14171D] border border-[#E7E5E0] dark:border-[#242933] rounded-xl text-sm text-[#111318] dark:text-[#F4F5F7] placeholder-[#6B7280] focus:outline-none focus:border-[#1D4ED8] dark:focus:border-[#3B82F6] transition-colors"
+                    className="w-full min-h-[48px] pl-10 pr-32 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[6px] text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)] transition-colors"
                   />
                   {searchQuery && (
                     <button
                       type="button"
                       onClick={() => setSearchQuery('')}
                       aria-label="Clear search"
-                      className="absolute right-[84px] top-1/2 -translate-y-1/2 p-1.5 text-[#6B7280] hover:text-[#111318] dark:hover:text-[#F4F5F7] cursor-pointer"
+                      className="absolute right-[78px] w-11 h-11 min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
                     >
                       <X className="w-4 h-4" />
                     </button>
                   )}
-                  <button
+                  <motion.button
                     type="submit"
-                    className="absolute right-2 top-1/2 -translate-y-1/2 px-3.5 py-1.5 rounded-lg bg-[#F3F1EC] dark:bg-[#1D212B] hover:bg-[#E7E5E0] dark:hover:bg-[#242933] text-[#111318] dark:text-[#F4F5F7] text-xs font-semibold transition-colors cursor-pointer"
+                    whileTap={reducedMotion ? undefined : { scale: 0.97 }}
+                    className="absolute right-1 min-h-[40px] px-3.5 rounded-[4px] bg-[var(--bg-surface-subtle)] hover:bg-[var(--border-subtle)] text-[var(--text-primary)] text-xs font-semibold transition-colors cursor-pointer"
                   >
                     Search
-                  </button>
+                  </motion.button>
                 </div>
               </form>
 
-              {/* Quick Topic Shortcuts */}
-              <div className="flex items-center gap-2 text-xs text-[#4B5563] dark:text-[#9CA3AF] flex-wrap">
-                <span className="font-medium text-[#111318] dark:text-[#F4F5F7]">Popular:</span>
-                {QUICK_TRACKS.map((tag) => {
-                  const isActive = searchQuery.toLowerCase() === tag.toLowerCase();
-                  return (
-                    <button
-                      key={tag}
-                      type="button"
-                      onClick={() => setSearchQuery(isActive ? '' : tag)}
-                      className={`px-3 py-1 rounded-full border text-xs font-medium transition-colors cursor-pointer ${
-                        isActive
-                          ? 'border-[#1D4ED8] bg-[#EFF6FF] dark:bg-[#1D4ED8]/20 text-[#1D4ED8] dark:text-[#93C5FD]'
-                          : 'border-[#E7E5E0] dark:border-[#242933] bg-white dark:bg-[#14171D] hover:border-[#C7C3BA] dark:hover:border-[#3E4656] text-[#4B5563] dark:text-[#9CA3AF]'
-                      }`}
-                    >
-                      {tag}
-                    </button>
-                  );
-                })}
+              {/* Quick Topic Index */}
+              <div className="space-y-2">
+                <div className="font-mono text-[11px] sm:text-xs tabular-nums text-[var(--text-muted)]">
+                  Popular tracks
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {QUICK_TRACKS.map((tag) => {
+                    const isActive =
+                      searchQuery.toLowerCase() === tag.toLowerCase();
+                    return (
+                      <motion.button
+                        key={tag}
+                        type="button"
+                        whileTap={reducedMotion ? undefined : { scale: 0.97 }}
+                        onClick={() => setSearchQuery(isActive ? '' : tag)}
+                        className={`min-h-[44px] px-3 rounded-[4px] border text-xs font-medium transition-colors cursor-pointer ${
+                          isActive
+                            ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)]'
+                            : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--border-strong)]'
+                        }`}
+                      >
+                        {tag}
+                      </motion.button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
 
-            {/* Right Column: Interactive Learning Studio */}
+            {/* Right Column: Living Syllabus & Mastery Instrument */}
             <div className="lg:col-span-6 min-w-0 w-full">
-              <HeroPlayerMockup />
+              <SyllabusMasteryInstrument onPreviewTrack={handlePreviewByTrack} />
             </div>
           </div>
         </div>
       </section>
 
-      {/* SECTION 2: METRICS & SUBJECT ECOSYSTEM */}
-      <StatsCounter />
-
-      {/* TRUSTED ORGANIZATIONS STRIP */}
-      <section className="border-b border-[#E7E5E0] dark:border-[#242933] bg-[#FAF9F6] dark:bg-[#0D0F12] py-5 transition-colors">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 text-xs text-[#6B7280]">
-            <span className="font-medium text-[#4B5563] dark:text-[#9CA3AF]">
-              Trusted by learners and teams at
-            </span>
-            <div className="flex flex-wrap items-center gap-x-8 gap-y-2 font-display font-semibold text-sm text-[#4B5563] dark:text-[#9CA3AF]">
-              {TRUSTED_ORGS.map((company) => (
-                <span key={company} className="tracking-tight">
-                  {company}
-                </span>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
+      {/* SECTION 2: COMPACT EDITORIAL METRICS STRIP */}
+      <EditorialMetricsStrip />
 
       {/* SECTION 3: AIRY EDITORIAL COURSE CATALOG */}
       <section
